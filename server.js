@@ -12,6 +12,7 @@ const http = createServer((req, res) => {
     'content-type': 'application/json',
     'access-control-allow-origin': '*'
   });
+
   res.end(JSON.stringify({
     service: 'Son Kayit oda sunucusu',
     status: 'online',
@@ -27,19 +28,21 @@ function send(ws, data) {
   }
 }
 
-function broadcast(room, data, except = null) {
-  for (const player of room.players.values()) {
-    if (player.ws !== except) send(player.ws, data);
-  }
+function getPeers(room, except = null) {
+  return [...room.values()]
+    .filter(player => player.ws !== except)
+    .map(player => ({
+      peer: player.id,
+      presence: player.presence || {}
+    }));
 }
 
-function getPeers(room, except = null) {
-  return [...room.players.values()]
-    .filter(p => p.ws !== except)
-    .map(p => ({
-      peer: p.id,
-      presence: p.presence || {}
-    }));
+function broadcast(room, data, except = null) {
+  for (const player of room.values()) {
+    if (player.ws !== except) {
+      send(player.ws, data);
+    }
+  }
 }
 
 wss.on('connection', ws => {
@@ -58,23 +61,29 @@ wss.on('connection', ws => {
 
     if (message.type === 'join') {
       const code = String(
-        message.code || message.room || ''
+        message.code || message.room || message.roomCode || ''
       ).replace(/\D/g, '');
 
       if (!/^\d{4}$/.test(code)) {
-        send(ws, { type: 'error', message: 'Geçersiz oda kodu.' });
+        send(ws, {
+          type: 'error',
+          message: 'Oda kodu geçersiz.'
+        });
         return;
       }
 
       if (!rooms.has(code)) {
-        rooms.set(code, { players: new Map() });
+        rooms.set(code, new Map());
       }
 
       room = rooms.get(code);
       roomCode = code;
 
-      if (room.players.size >= MAX_PLAYERS) {
-        send(ws, { type: 'error', message: 'Oda dolu.' });
+      if (room.size >= MAX_PLAYERS) {
+        send(ws, {
+          type: 'error',
+          message: 'Oda dolu (en fazla 8 oyuncu).'
+        });
         return;
       }
 
@@ -85,7 +94,7 @@ wss.on('connection', ws => {
         presence: {}
       };
 
-      room.players.set(player.id, player);
+      room.set(player.id, player);
 
       send(ws, {
         type: 'welcome',
@@ -126,19 +135,23 @@ wss.on('connection', ws => {
   ws.on('close', () => {
     if (!player || !room) return;
 
-    room.players.delete(player.id);
+    room.delete(player.id);
 
     broadcast(room, {
       type: 'peer-left',
       peer: player.id
     });
 
-    if (room.players.size === 0) {
+    if (room.size === 0) {
       rooms.delete(roomCode);
     }
+  });
+
+  ws.on('error', error => {
+    console.error('WebSocket error:', error.message);
   });
 });
 
 http.listen(PORT, '0.0.0.0', () => {
-  console.log(`Son Kayit server listening on ${PORT}`);
+  console.log(`Son Kayit room server listening on ${PORT}`);
 });
