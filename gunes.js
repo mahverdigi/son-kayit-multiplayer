@@ -1,0 +1,33 @@
+// Güneş (gece ay): hazır ışığın üstüne keskin gölgeli doğrudan ışık. Gölge, haritanın tamamı için yüklemede bir kez çizilir; oyunda yalnız okunur.
+import * as T from 'three';
+import { U } from './gfx.js';
+import { GUN } from './level.js';
+const mats = {}, golgeM = m => { const cut = m.alphaTest > 0 && m.map, k = cut ? m.map.uuid : 'duz'; return mats[k] ??= new T.MeshBasicMaterial({ side: T.DoubleSide, fog: false, map: cut ? m.map : null, alphaTest: cut ? m.alphaTest : 0 }); };
+// ışık yönünde yatırılmış izdüşüm: zemindeki her kare dokuda eşit yer tutar, derinlik yüksekliktir
+export const izdusum = (P, d, cx, cz, S, y0, ym, yh) => { const kx = d.x / d.y, kz = d.z / d.y; return P.set(1 / S, -kx / S, 0, (y0 * kx - cx) / S, 0, -kz / S, 1 / S, (y0 * kz - cz) / S, 0, -1 / yh, 0, ym / yh, 0, 0, 0, 1); };
+export const YARI = new T.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1);
+export const hedef = (n, tip = T.UnsignedShortType) => { const r = new T.WebGLRenderTarget(n, n, { format: T.RedFormat, type: T.UnsignedByteType, minFilter: T.NearestFilter, magFilter: T.NearestFilter, generateMipmaps: false }), d = r.depthTexture = new T.DepthTexture(n, n, tip); d.format = T.DepthFormat; d.compareFunction = T.LessEqualCompare; d.minFilter = d.magFilter = T.LinearFilter; return r; };
+// ---- hareketliler: çevredeki insanların, araçların ve oyuncunun gölgesi her karede küçük bir dokuya çizilir
+let ry = null, sil = null, kn = 0; const cy = new T.OrthographicCamera(), OM = new T.MeshBasicMaterial({ side: T.DoubleSide, fog: false }), S = 13; cy.layers.set(8); cy.matrixWorldAutoUpdate = false;
+const silBad = () => { const g = new T.Group(), k = (q, x, y, z, a = 0, b = 0) => { const m = new T.Mesh(q.rotateX(a).rotateY(b), OM); m.position.set(x, y, z); m.layers.set(8); m.frustumCulled = false; g.add(m); }; k(new T.SphereGeometry(1, 12, 9).scale(.23, .36, .16), 0, 1.16, 0); k(new T.SphereGeometry(1, 10, 8).scale(.25, .12, .13), 0, 1.40, 0); k(new T.SphereGeometry(.135, 12, 9), 0, 1.66, -.02); k(new T.CylinderGeometry(.05, .055, .2, 8), 0, 1.5, 0); k(new T.CylinderGeometry(.05, .06, .50, 8), .17, 1.33, -.20, 1.25, -.35); k(new T.CylinderGeometry(.05, .06, .62, 8), -.15, 1.33, -.28, 1.3, .45); k(new T.BoxGeometry(.05, .10, .78), .03, 1.36, -.52); k(new T.BoxGeometry(.30, .34, .12), 0, 1.18, .17); return g; };
+export const yakinda = p => U.gc.value.y > 0 && U.dk.value.y > 0 && Math.hypot(p.x - U.dk.value.z, p.z - U.dk.value.w) < S - 1;
+export function yakin(R, s, k, touch) { // k: { p: konum, yaw, boy, kisi: oyuncu yayan mı, ek: nesneler }
+  if (!(U.gc.value.y > 0) || !k) { U.dk.value.y = 0; return; } const n = touch ? 768 : 1024; if (!ry) { ry = hedef(n); U.ds.value = ry.depthTexture; }
+  if (!sil) sil = silBad(); if (sil.parent !== s) s.add(sil); sil.visible = k.kisi; const g = 2 * S / n, cx = Math.round((k.p.x - Math.sin(k.yaw) * 5) / g) * g, cz = Math.round((k.p.z - Math.cos(k.yaw) * 5) / g) * g; if (k.kisi) { sil.position.set(k.p.x + Math.sin(k.yaw) * .2, k.p.y, k.p.z + Math.cos(k.yaw) * .2); sil.rotation.y = k.yaw; sil.scale.y = k.boy / 1.66; sil.updateMatrixWorld(true); }
+  izdusum(cy.projectionMatrix, U.gd.value, cx, cz, S, k.p.y, k.p.y + 6, 16); cy.projectionMatrixInverse.copy(cy.projectionMatrix).invert(); U.dm.value.multiplyMatrices(YARI, cy.projectionMatrix); U.dk.value.set(k.kisi ? 1 : 0, 1, cx, cz);
+  const tz = kn++ % 40 === 0, gz = []; for (const o of k.ek) { const yk = Math.hypot(o.position.x - cx, o.position.z - cz) < S + 6; if (tz || !o.userData.g8) { o.userData.g8 = 1; o.traverse(c => { if (c.isMesh && !(c.material?.transparent)) c.layers.enable(8); }); } if (yk && o.visible) o.updateWorldMatrix(true, true); else if (o.visible) { o.visible = false; gz.push(o); } }
+  const om = s.overrideMaterial, bg = s.background, wa = s.matrixWorldAutoUpdate, au = R.shadowMap.autoUpdate, tg = R.getRenderTarget(); s.overrideMaterial = OM; s.background = null; s.matrixWorldAutoUpdate = false; R.shadowMap.autoUpdate = false; R.setRenderTarget(ry); R.clear(true, true, false); R.render(s, cy); R.setRenderTarget(tg); s.overrideMaterial = om; s.background = bg; s.matrixWorldAutoUpdate = wa; R.shadowMap.autoUpdate = au; for (const o of gz) o.visible = true;
+}
+// görünmediği için hiç çizilmeyen yüzler (harita kenarı, çatı içi) ışık sızdırmasın: duvar kutuları gölge için tam çizilir
+const kutular = L => { const v = [], ix = [], Q = [0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3]; for (const { a, b, m, e, r } of L.boxes) { if (!m || e || r) continue; const n = v.length / 3; for (let i = 0; i < 8; i++) v.push(i & 1 ? b[0] : a[0], i & 2 ? b[1] : a[1], i & 4 ? b[2] : a[2]); for (const q of Q) ix.push(n + q); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.setIndex(ix); const o = new T.Mesh(g, golgeM({})); o.frustumCulled = false; return o; };
+let rt = null; const cam = new T.OrthographicCamera();
+export function kapat() { U.gc.value.set(0, 0, 0); U.dk.value.y = 0; }
+export function gunes(R, s, L, night, dir, touch) {
+  if (!L.gun || (night && L.rain)) return kapat(); const c = night ? GUN.n : GUN.d, n = touch ? 3072 : 4096; if (!rt) rt = hedef(n);
+  izdusum(cam.projectionMatrix, dir, 0, 0, L.gun, L.gy0 || 3, 34, 60); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); cam.matrixWorld.identity(); cam.matrixWorldInverse.identity();
+  const eski = [], bg = s.background, env = s.environment, au = R.shadowMap.autoUpdate, tg = R.getRenderTarget(), kr = R.toneMapping;
+  s.traverse(o => { if (o === s) return; if (!o.isMesh) { if (o.isSprite || o.isPoints || o.isLine) { eski.push([o, o.visible, null]); o.visible = false; } return; } const m = o.material, k = m?.customProgramCacheKey?.() || '', at = !m || Array.isArray(m) || (m.transparent && !(m.alphaTest > 0)) || !(o.castShadow || o.name === 'magara' || /^(arazi|cam3)/.test(k)) || /^ot/.test(k); eski.push([o, o.visible, m]); if (at) { o.layers.set(9); } else { o.visible = true; o.material = golgeM(m); } });
+  const ku = kutular(L); s.add(ku); R.shadowMap.autoUpdate = false; s.background = null; R.setRenderTarget(rt); R.clear(true, true, false); R.render(s, cam); R.setRenderTarget(tg); s.remove(ku); ku.geometry.dispose();
+  for (const [o, v, m] of eski) { o.visible = v; if (m) { o.material = m; o.layers.set(0); } } s.background = bg; s.environment = env; R.shadowMap.autoUpdate = au;
+  U.gm.value.multiplyMatrices(YARI, cam.projectionMatrix); U.gs.value = rt.depthTexture; U.gt.value = 1 / n; U.gd.value.copy(dir); U.gc.value.set(...c);
+}

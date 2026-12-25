@@ -1,0 +1,102 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Işık hesabı</title><body style="background:#222;color:#ddd;font:14px sans-serif"><pre id="o"></pre>
+<script type="module">
+// Ekran kartında yol izleme: ışık haritası + ışık sondaları. Yalnız geliştirme sırasında çalışır.
+import { level, proxies, faces, faceCorner, ATLAS, SUN, MATS, PG, GUN } from './js/level.js';
+const log = t => { o.textContent += t + '\n'; };
+const cv = document.createElement('canvas'), gl = cv.getContext('webgl2', { powerPreference: 'high-performance' });
+gl.getExtension('EXT_color_buffer_float'); gl.getExtension('OES_texture_float_linear'); const dbg = gl.getExtension('WEBGL_debug_renderer_info'); log(dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : '?');
+const MAP = new URLSearchParams(location.search).get('map') || 'fab', SFX = MAP === 'fab' ? '' : '_' + MAP, L = level(MAP), { F, dens } = faces(L), TR = L.ter, pg = L.pg, NW = 1536, NH = TR ? Math.round(NW * (TR.h - 1) / (TR.w - 1)) : 1, VG = TR && (TR.vy || TR.gy), VN = TR && (TR.vn || TR.n), BIG = !!L.big; let all = [...L.boxes, ...proxies(L).filter(p => !p.thin)];
+for (const t of L.trees || []) { const r = 1.15 * t.s, y = t.y + 3.9 * t.s, h = 2.5 * t.s; all.push({ a: [t.x - r, y - h, t.z - r], b: [t.x + r, y + h, t.z + r], al: [.05, .07, .04], kd: 2 }); }
+for (const b of all) if (b.e) { const e = b.e; b.a = [e.x - e.r, e.y - e.ry, e.z - e.r]; b.b = [e.x + e.r, e.y + e.ry, e.z + e.r]; b.kd = 1; }
+// yakın kutular sekizerli kümelenir: ışın kümeyi kaçırırsa içine bakmaz
+{ const key = b => { const v = (b.b[0] - b.a[0]) * (b.b[2] - b.a[2]) > 40 ? 1e9 : 0, q = (c, o) => Math.max(0, Math.min(1023, (BIG ? (c + 130) * 3.9 : (c + o) * 8) | 0)), x = q((b.a[0] + b.b[0]) / 2, 62), z = q((b.a[2] + b.b[2]) / 2, 62); let k = 0; for (let i = 9; i >= 0; i--) k = k * 4 + ((x >> i) & 1) + 2 * ((z >> i) & 1); return k + v; }; all = all.map(b => [key(b), b]).sort((a, b) => a[0] - b[0]).map(a => a[1]); }
+log(`kutu ${all.length} yüz ${F.length} yoğunluk ${dens.toFixed(1)}`);
+const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;\n' + s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) { log(gl.getShaderInfoLog(x)); throw gl.getShaderInfoLog(x); } return x; };
+const prog = (v, f) => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, v)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, f)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw gl.getProgramInfoLog(p); const c = {}; return { p, u: n => c[n] ??= gl.getUniformLocation(p, n) }; };
+const tex = (w, h, d = null) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, w, h, 0, gl.RGBA, gl.FLOAT, d); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST); return t; };
+const fbo = (...ts) => { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); ts.forEach((t, i) => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, t, 0)); gl.drawBuffers(ts.map((_, i) => gl.COLOR_ATTACHMENT0 + i)); return f; };
+const bind = (P, n, t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(P.u(n), i); };
+const N = all.length, bd = new Float32Array(N * 3 * 4);
+all.forEach((b, i) => { const al = b.al || MATS[b.m].al; bd.set([...b.a, b.lamp ?? -1], i * 12); bd.set([...b.b, b.kd || 0], i * 12 + 4); bd.set([...al, 0], i * 12 + 8); });
+const tb = tex(3, N, bd), NC = Math.ceil(N / 8), cd = new Float32Array(NC * 8); for (let c = 0; c < NC; c++) { const l = all.slice(c * 8, c * 8 + 8); for (let q = 0; q < 3; q++) { cd[c * 8 + q] = Math.min(...l.map(b => b.a[q])) - .001; cd[c * 8 + 4 + q] = Math.max(...l.map(b => b.b[q])) + .001; } } const tc = tex(2, NC, cd);
+let th = null; if (TR) { th = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, th); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, TR.w, TR.h, 0, gl.RED, gl.FLOAT, TR.d); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); }
+// atlas G-buffer
+const gpos = new Float32Array(ATLAS * ATLAS * 4), gnor = new Float32Array(ATLAS * ATLAS * 4);
+F.forEach((f, id) => { for (let j = 0; j < f.ph; j++) for (let i = 0; i < f.pw; i++) { const k = ((f.py + j) * ATLAS + f.px + i) * 4, p = faceCorner(f, (i + .5) / f.pw, (j + .5) / f.ph); p[f.ax] += f.s * .004; if (TR && f.ax !== 1) p[1] = Math.max(p[1], TR.gy(p[0], p[2]) + .04); gpos.set(p, k); gpos[k + 3] = 1; gnor[k + f.ax] = f.s; gnor[k + 3] = id + 1; } });
+const GZ = pg.nz, pw = pg.nx, ph = GZ * PG.ys.length, ppos = new Float32Array(pw * ph * 4), pnor = new Float32Array(pw * ph * 4);
+PG.ys.forEach((y, k) => { for (let z = 0; z < GZ; z++) for (let x = 0; x < pw; x++) { const i = ((k * GZ + z) * pw + x) * 4, X = pg.x0 + x * pg.st, Z = pg.z0 + z * pg.st, p = [X, y + (TR ? TR.gy(X, Z) : 0), Z]; const ins = all.some(b => p.every((c, q) => c > b.a[q] - .03 && c < b.b[q] + .03)); ppos.set([...p, ins ? 0 : 1], i); pnor[i + 3] = 1; } });
+const VS = 'void main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0,1);}';
+const lampsA = L.lamps;
+const PT = prog(VS, `uniform sampler2D tb,tc,th,gp,gn,prev,prev2;uniform int frame,probe;uniform vec3 sun,sunC,skyC;uniform vec4 lc[${lampsA.length}];uniform vec3 la[${lampsA.length}],lb[${lampsA.length}];
+layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;uint s;
+float rnd(){s=s*747796405u+2891336453u;uint w=((s>>((s>>28u)+4u))^s)*277803737u;return float((w>>22u)^w)/4294967295.;}
+bool cl(int c,vec3 o,vec3 iv,float t){vec3 a=(texelFetch(tc,ivec2(0,c),0).xyz-o)*iv,b=(texelFetch(tc,ivec2(1,c),0).xyz-o)*iv;vec3 l=min(a,b),h=max(a,b);float n0=max(max(l.x,l.y),l.z),f=min(min(h.x,h.y),h.z);return n0<f&&f>0.&&n0<t;}
+// iğnelerin arasından ışık benek benek geçer
+bool dap(vec3 p,vec3 d){float s=0.;for(int k=0;k<3;k++){vec3 q=floor((p+d*(.35+float(k)*.55))*4.5);s+=fract(sin(dot(q,vec3(12.99,78.23,37.72)))*43758.5);}return s>1.05+.25*rnd();}
+// kaya ve çam tepesi: elips
+float ell(vec3 A,vec3 B,vec3 o,vec3 d,float kd,out vec3 n){vec3 c=(A+B)*.5,r=(B-A)*.5,p=(o-c)/r,q=d/r;float a=dot(q,q),b=dot(p,q),e=dot(p,p)-(kd<1.5?.88:1.),D=b*b-a*e;if(D<0.)return -1.;float t=(-b-sqrt(D))/a;n=normalize((p+q*t)/r);return t;}
+${TR ? `float gh(vec2 p){return textureLod(th,((p-vec2(${TR.x0.toFixed(2)},${TR.z0.toFixed(2)}))/${TR.c.toFixed(3)}+.5)/vec2(${TR.w}.,${TR.h}.),0.).r;}
+vec3 gn3(vec2 p){return normalize(vec3(gh(p-vec2(.4,0))-gh(p+vec2(.4,0)),.8,gh(p-vec2(0,.4))-gh(p+vec2(0,.4))));}
+float terr(vec3 o,vec3 d,float mx){float t=.02,tp=0.;for(int i=0;i<170;i++){vec3 p=o+d*t;if(p.x<${TR.x0.toFixed(2)}||p.x>${TR.x1.toFixed(2)}||p.z<${TR.z0.toFixed(2)}||p.z>${TR.z1.toFixed(2)}||(d.y>=0.&&p.y>${TR.mx.toFixed(2)}))return -1.;float c=p.y-gh(p.xz);if(c<0.){float a=tp,b=t;for(int k=0;k<7;k++){float m=(a+b)*.5;vec3 q=o+d*m;if(q.y<gh(q.xz))b=m;else a=m;}return max(a,1e-3);}if(t>=mx)return -1.;tp=t;t=min(mx,t+max(.09,c*.4));}return -1.;}` : 'float terr(vec3 o,vec3 d,float mx){return -1.;}vec3 gn3(vec2 p){return vec3(0,1,0);}'}
+float hit(vec3 o,vec3 d,float mx,out int id,out vec3 n){vec3 iv=1./d;float t=mx;id=-1;for(int c=0;c<${NC};c++){if(!cl(c,o,iv,t))continue;for(int i=c*8;i<min(c*8+8,${N});i++){vec4 A=texelFetch(tb,ivec2(0,i),0),B=texelFetch(tb,ivec2(1,i),0);if(B.w>.5){vec3 m;float e=ell(A.xyz,B.xyz,o,d,B.w,m);if(e>1e-3&&e<t&&(B.w<1.5||dap(o+d*e,d))){t=e;id=i;n=m;}continue;}vec3 a=(A.xyz-o)*iv,b=(B.xyz-o)*iv;vec3 l=min(a,b),h=max(a,b);float n0=max(max(l.x,l.y),l.z),f=min(min(h.x,h.y),h.z);if(n0<f&&n0>1e-4&&n0<t){t=n0;id=i;n=-sign(d)*vec3(equal(l,vec3(n0)));}}}float g=terr(o,d,t);if(g>0.){t=g;id=99999;n=gn3((o+d*g).xz);}return t;}
+bool occ(vec3 o,vec3 d,float mx,int skip){vec3 iv=1./d;for(int c=0;c<${NC};c++){if(!cl(c,o,iv,mx))continue;for(int i=c*8;i<min(c*8+8,${N});i++){vec4 A=texelFetch(tb,ivec2(0,i),0),B=texelFetch(tb,ivec2(1,i),0);if(int(A.w)==skip&&skip>=0)continue;if(B.w>.5){vec3 m;float e=ell(A.xyz,B.xyz,o,d,B.w,m);if(e>1e-3&&e<mx&&(B.w<1.5||dap(o+d*e,d)))return true;continue;}vec3 a=(A.xyz-o)*iv,b=(B.xyz-o)*iv;vec3 l=min(a,b),h=max(a,b);float n0=max(max(l.x,l.y),l.z),f=min(min(h.x,h.y),h.z);if(n0<f&&f>1e-4&&n0<mx)return true;}}return terr(o,d,mx)>0.;}
+vec3 cosd(vec3 n){float a=6.2831853*rnd(),z=rnd()*2.-1.;float r=sqrt(max(0.,1.-z*z));return normalize(n+vec3(r*cos(a),z,r*sin(a))*.9999+1e-6);}
+${BIG ? `float sec(vec3 p,out int k){float W=0.,wk=1.;k=0;for(int i=0;i<${lampsA.length};i++){if(lc[i].x<=0.)continue;vec3 v=(la[i]+lb[i])*.5-p;float w=lc[i].x/max(dot(v,v),.3);W+=w;if(rnd()*W<w){k=i;wk=w;}}return W/wk;}` : ""}
+bool ilk=false;// ilk vuruştaki güneş oyunda ayrıca hesaplanır
+vec3 direct(vec3 p,vec3 n){vec3 L=vec3(0);vec3 sd=normalize(sun+.012*(vec3(rnd(),rnd(),rnd())-.5));float c=dot(n,sd);if(c>0.&&sunC.x>0.&&!ilk&&!occ(p,sd,100.,-1))L+=sunC*c;
+ ${BIG ? "int k;float PK=sec(p,k);" : `int k=min(int(rnd()*${lampsA.length}.),${lampsA.length - 1});float PK=${lampsA.length}.;`}if(lc[k].x>0.){vec3 q=mix(la[k],lb[k],vec3(rnd(),rnd(),rnd())),v=q-p;float r2=dot(v,v);v/=sqrt(r2);float c2=dot(n,v);if(c2>0.&&!occ(p,v,sqrt(r2)-.02,k))L+=lc[k].rgb*c2*PK*.16/max(r2,.05);}return L;}
+// direct() irradiance/pi cinsinden degil; yansima icin albedo/pi carpani
+vec3 sky(vec3 d){return skyC*(d.y>0.?mix(.75,1.25,d.y):.25);}
+vec3 path(vec3 p,vec3 d){vec3 T=vec3(1),R=vec3(0);for(int b=0;b<4;b++){int id;vec3 n;float t=hit(p,d,200.,id,n);if(id<0)return R+T*sky(d);bool tr=id==99999;if(!tr&&texelFetch(tb,ivec2(0,id),0).w>=0.)return R;p=p+d*t+n*(tr?.03:.002);vec3 al=tr?mix(vec3(.21,.2,.18),vec3(.23,.195,.13),smoothstep(.8,.9,n.y)):texelFetch(tb,ivec2(2,id),0).rgb;T*=al;R+=T*direct(p,n)/3.14159;d=cosd(n);}return R;}
+void main(){ivec2 c=ivec2(gl_FragCoord.xy);vec4 g=texelFetch(gp,c,0);if(g.w<.5){o0=o1=vec4(0);return;}s=uint(c.x)*1973u+uint(c.y)*9277u+uint(frame)*26699u;rnd();s^=uint(c.y*4096+c.x)*2654435761u;rnd();
+ if(probe==0){vec3 n=texelFetch(gn,c,0).xyz;ilk=${!!L.gun}&&(sunC.x>1.||${!L.rain});vec3 E=direct(g.xyz,n)/3.14159;ilk=false;E+=min(path(g.xyz,cosd(n)),vec3(30));o0=texelFetch(prev,c,0)+vec4(E,1);o1=vec4(0);}
+ else{float z=rnd()*2.-1.,a=6.2831853*rnd(),r=sqrt(1.-z*z);vec3 d=vec3(r*cos(a),z,r*sin(a));vec3 R=min(path(g.xyz,d),vec3(30));vec3 v;vec3 Dl=vec3(0),W=vec3(0);
+  vec3 sd=sun;if(!(${!!L.gun}&&(sunC.x>1.||${!L.rain}))&&sunC.x>0.&&!occ(g.xyz,sd,100.,-1)){Dl+=sunC*.25/3.14159;W+=sd*sunC.y*.25/3.14159;}
+  ${BIG ? "int k;float PK=sec(g.xyz,k);" : `int k=min(int(rnd()*${lampsA.length}.),${lampsA.length - 1});float PK=${lampsA.length}.;`}if(lc[k].x>0.){vec3 q=mix(la[k],lb[k],vec3(rnd(),rnd(),rnd()));v=q-g.xyz;float r2=dot(v,v);v/=sqrt(r2);if(!occ(g.xyz,v,sqrt(r2)-.02,k)){vec3 e=lc[k].rgb*PK*.16/max(r2,.2)*.25/3.14159;Dl+=e;W+=v*e.y;}}
+  o0=texelFetch(prev,c,0)+vec4(R+Dl,1);o1=texelFetch(prev2,c,0)+vec4(d*R.y+W,1);}}`);
+const DN = prog(VS, `uniform sampler2D src,gn;uniform int st;out vec4 o;void main(){ivec2 c=ivec2(gl_FragCoord.xy);float id=texelFetch(gn,c,0).w;vec4 C=texelFetch(src,c,0);if(id<.5){o=C;return;}
+ vec3 m=vec3(0);float mw=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ivec2 q=c+ivec2(x,y)*st;if(texelFetch(gn,q,0).w==id){m+=texelFetch(src,q,0).rgb;mw+=1.;}}float ml=dot(m/mw,vec3(.33));
+ vec3 S=vec3(0);float W=0.;for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){ivec2 q=c+ivec2(x,y)*st;if(q.x<0||q.y<0||q.x>=${ATLAS}||q.y>=${ATLAS}||texelFetch(gn,q,0).w!=id)continue;vec3 v=texelFetch(src,q,0).rgb;float d=abs(dot(v,vec3(.33))-ml)/(ml*.22+.0015);float w=exp(-float(x*x+y*y)*.25-d*d);S+=v*w;W+=w;}o=vec4(S/max(W,1e-6),1);}`);
+const run = (P, f, w, h, set) => { gl.useProgram(P.p); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.viewport(0, 0, w, h); set(P); };
+const tri = () => gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(gl.createVertexArray());
+const wait = () => new Promise(r => { const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); const mc = new MessageChannel(); const t = () => { const s = gl.clientWaitSync(f, 0, 0); if (s === gl.TIMEOUT_EXPIRED) mc.port2.postMessage(0); else r(); }; mc.port1.onmessage = t; t(); });
+const setLights = (P, day) => { gl.uniform3fv(P.u('sun'), day ? SUN : [-.45, .8, .4]); gl.uniform3fv(P.u('sunC'), L.gun && (day || !L.rain) ? GUN[day ? 'd' : 'n'] : day ? [30, 26, 20] : [.10, .14, .22]); gl.uniform3fv(P.u('skyC'), L.gun && (day || !L.rain) ? GUN[day ? 'ds' : 'ns'] : day ? [2.6, 3.1, 3.7] : [.012, .018, .03]);
+  gl.uniform4fv(P.u('lc'), lampsA.flatMap(l => { const k = (day ? l.d : l.n) * (day ? 1 : 2.5); return [...l.col.map(c => c * k), 0]; })); gl.uniform3fv(P.u('la'), lampsA.flatMap(l => l.a)); gl.uniform3fv(P.u('lb'), lampsA.flatMap(l => l.b)); };
+async function accumulate(w, h, gp, gn, probe, day, spp, tile) {
+  const mk = () => { const a = tex(w, h), b = tex(w, h); return { a, b, f: fbo(a, b) }; }; let A = mk(), Bf = mk();
+  for (let i = 0; i < spp; i++) { run(PT, Bf.f, w, h, P => { bind(P, 'tb', tb, 0); bind(P, 'tc', tc, 5); if (th) bind(P, 'th', th, 6); bind(P, 'gp', gp, 1); bind(P, 'gn', gn, 2); bind(P, 'prev', A.a, 3); bind(P, 'prev2', A.b, 4); gl.uniform1i(P.u('frame'), i + 1); gl.uniform1i(P.u('probe'), probe); setLights(P, day); });
+    gl.enable(gl.SCISSOR_TEST); for (let y = 0; y < h; y += tile) for (let x = 0; x < w; x += tile) { gl.scissor(x, y, tile, tile); tri(); gl.flush(); } gl.disable(gl.SCISSOR_TEST); await wait(); [A, Bf] = [Bf, A]; if (i % 16 === 0) window.prog = [day, probe, i, spp]; }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, A.f); const rd = i => { const d = new Float32Array(w * h * 4); gl.readBuffer(gl.COLOR_ATTACHMENT0 + i); gl.readPixels(0, 0, w, h, gl.RGBA, gl.FLOAT, d); gl.readBuffer(gl.COLOR_ATTACHMENT0); return d; };
+  return [A.a, rd];
+}
+const put = async (name, c, type, q) => { const b = await new Promise(r => c.toBlob(r, type, q)); await fetch(name, { method: 'PUT', body: b }); log(`${name} ${(b.size / 1024) | 0} KB`); };
+window.bake = async (spp = 160, pspp = 1500) => {
+  const tp = tex(ATLAS, ATLAS, gpos), tn = tex(ATLAS, ATLAS, gnor), pp = tex(pw, ph, ppos), pn = tex(pw, ph, pnor), meta = {};
+  for (const day of [1, 0]) {
+    const t0 = performance.now(), nm = day ? 'day' : 'night'; const [src] = await accumulate(ATLAS, ATLAS, tp, tn, 0, day, spp, TR ? 256 : 512);
+    // normalize + denoise
+    let d1 = tex(ATLAS, ATLAS), d2 = tex(ATLAS, ATLAS); const f1 = fbo(d1), f2 = fbo(d2);
+    const NM = window.NM ??= prog(VS, 'uniform sampler2D src;out vec4 o;void main(){vec4 v=texelFetch(src,ivec2(gl_FragCoord.xy),0);o=vec4(v.rgb/max(v.a,1.),1);}');
+    run(NM, f1, ATLAS, ATLAS, P => bind(P, 'src', src, 0)); tri(); let a = [d1, f1], b = [d2, f2];
+    for (const st of [1, 2, 1]) { run(DN, b[1], ATLAS, ATLAS, P => { bind(P, 'src', a[0], 0); bind(P, 'gn', tn, 1); gl.uniform1i(P.u('st'), st); }); tri(); [a, b] = [b, a]; }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, a[1]); const d = new Float32Array(ATLAS * ATLAS * 4); gl.readPixels(0, 0, ATLAS, ATLAS, gl.RGBA, gl.FLOAT, d);
+    // kenar doldurma
+    for (const f of F) { const g = (x, y) => ((f.py + Math.min(f.ph - 1, Math.max(0, y))) * ATLAS + f.px + Math.min(f.pw - 1, Math.max(0, x))) * 4; for (let y = -2; y < f.ph + 2; y++) for (let x = -2; x < f.pw + 2; x++) if (x < 0 || y < 0 || x >= f.pw || y >= f.ph) { const s = g(x, y), t = ((f.py + y) * ATLAS + f.px + x) * 4; d[t] = d[s]; d[t + 1] = d[s + 1]; d[t + 2] = d[s + 2]; } }
+    const M = day ? L.lmM || 6 : 2.2; const c = new OffscreenCanvas(ATLAS, ATLAS), cx = document.createElement('canvas'); cx.width = cx.height = ATLAS; const im = new ImageData(ATLAS, ATLAS); let sum = 0, cnt = 0;
+    for (let i = 0; i < ATLAS * ATLAS; i++) { for (let k = 0; k < 3; k++) { const v = Math.min(1, d[i * 4 + k] / M); im.data[i * 4 + k] = Math.pow(v, 1 / 2.4) * 255 + Math.random(); if (gpos[i * 4 + 3]) { sum += d[i * 4 + k]; cnt++; } } im.data[i * 4 + 3] = 255; }
+    cx.getContext('2d').putImageData(im, 0, 0); await put(`tex/lm_${nm}${SFX}.webp`, cx, 'image/webp', .93); window['lm' + nm] = cx;
+    // arazinin kendi ışık haritası
+    if (TR) { const tP = window.tP ??= new Float32Array(NW * NH * 4), tN = window.tN ??= new Float32Array(NW * NH * 4); if (!window.gT) { for (let j = 0; j < NH; j++) for (let i = 0; i < NW; i++) { const k = (j * NW + i) * 4, x = TR.x0 + (i + .5) / NW * (TR.w - 1) * TR.c, z = TR.z0 + (j + .5) / NH * (TR.h - 1) * TR.c, n = VN(x, z); tP.set([x + n[0] * .04, VG(x, z) + n[1] * .04, z + n[2] * .04, 1], k); tN.set([...n, 1], k); } window.gT = [tex(NW, NH, tP), tex(NW, NH, tN)]; }
+      const [gp2, gn2] = window.gT, [s2] = await accumulate(NW, NH, gp2, gn2, 0, day, spp, 256), e1 = tex(NW, NH), e2 = tex(NW, NH); let a = [e1, fbo(e1)], b = [e2, fbo(e2)]; run(NM, a[1], NW, NH, P => bind(P, 'src', s2, 0)); tri(); for (const st of [1, 2, 1]) { run(DN, b[1], NW, NH, P => { bind(P, 'src', a[0], 0); bind(P, 'gn', gn2, 1); gl.uniform1i(P.u('st'), st); }); tri(); [a, b] = [b, a]; }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, a[1]); const d = new Float32Array(NW * NH * 4); gl.readPixels(0, 0, NW, NH, gl.RGBA, gl.FLOAT, d); const im = new ImageData(NW, NH), c = document.createElement('canvas'); c.width = NW; c.height = NH; for (let i = 0; i < NW * NH; i++) { for (let k = 0; k < 3; k++) im.data[i * 4 + k] = Math.pow(Math.min(1, d[i * 4 + k] / M), 1 / 2.4) * 255 + Math.random(); im.data[i * 4 + 3] = 255; } c.getContext('2d').putImageData(im, 0, 0); await put(`tex/lt_${nm}${SFX}.webp`, c, 'image/webp', .9); document.body.append(c); }
+    // sondalar
+    const [, rd] = await accumulate(pw, ph, pp, pn, 1, day, pspp, 512); const p0 = rd(0), p1 = rd(1), pc = document.createElement('canvas'); pc.width = pw * 2; pc.height = ph; const pi = new ImageData(pw * 2, ph), M2 = day ? 6 : 1.2;
+    const val = new Uint8Array(pw * ph).map((_, i) => ppos[i * 4 + 3]); for (let i = 0; i < pw * ph; i++) { const w = Math.max(1, p0[i * 4 + 3]); for (let k = 0; k < 3; k++) { p0[i * 4 + k] /= w; p1[i * 4 + k] /= w; } }
+    for (let it = 0; it < 4; it++) { const v2 = val.slice(); for (let k = 0; k < PG.ys.length; k++) for (let z = 0; z < GZ; z++) for (let x = 0; x < pw; x++) { const i = (k * GZ + z) * pw + x; if (val[i]) continue; let n = 0, A = [0, 0, 0], D = [0, 0, 0]; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Z = z + dz; if (X < 0 || Z < 0 || X >= pw || Z >= GZ) continue; const j = (k * GZ + Z) * pw + X; if (!val[j]) continue; n++; for (let q = 0; q < 3; q++) { A[q] += p0[j * 4 + q]; D[q] += p1[j * 4 + q]; } } if (n) { for (let q = 0; q < 3; q++) { p0[i * 4 + q] = A[q] / n; p1[i * 4 + q] = D[q] / n; } v2[i] = 1; } } val.set(v2); }
+    for (let i = 0; i < pw * ph; i++) { const x = i % pw, y = (i / pw) | 0, q = (y * pw * 2 + x) * 4, r = q + pw * 4, l = Math.max(1e-6, p0[i * 4 + 1]); for (let k = 0; k < 3; k++) { pi.data[q + k] = Math.pow(Math.min(1, p0[i * 4 + k] / M2), 1 / 2.4) * 255; pi.data[r + k] = Math.max(0, Math.min(1, p1[i * 4 + k] / l * .5 + .5)) * 255; } pi.data[q + 3] = pi.data[r + 3] = 255; }
+    pc.getContext('2d').putImageData(pi, 0, 0); await put(`tex/pr_${nm}${SFX}.png`, pc, 'image/png'); log(`${nm} ${((performance.now() - t0) / 1000).toFixed(1)} sn, ort ${(sum / cnt).toFixed(4)}`);
+  }
+  document.body.append(window.lmday, window.lmnight); log('BİTTİ'); window.done = 1;
+};
+const q = new URLSearchParams(location.search); window.bake(+(q.get('s') || 8), +(q.get('p') || 64)).catch(e => { log('HATA ' + (e.stack || e)); window.done = -1; });
+</script>

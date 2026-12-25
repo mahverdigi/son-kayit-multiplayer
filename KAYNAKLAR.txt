@@ -1,0 +1,10 @@
+﻿SON KAYIT: kullanılan kaynaklar
+Oyunun kodu, haritası, uzun silahları, kıyafetleri, ışık hesabı ve sentez sesleri bu oyun için yapıldı.
+
+Aşağıdaki hazır malzemelerin hepsi CC0 (serbest kullanım) lisanslıdır:
+- Yüzey dokuları ve eşya modelleri (tabanca, varil, sandık, çimento, masa, raf, lamba, sandalye): Poly Haven, polyhaven.com
+- İnsan gövdesi ve hareketleri: Quaternius, Universal Animation Library, quaternius.com
+- Silah, şarjör, ayak sesi, kapı, metal, cam, darbe, acı ve rüzgâr kayıtları: OpenGameArt.org (emopreben, qubodup ve diğerleri)
+
+Çizim kütüphanesi: three.js 0.170.0 (MIT)
+Yazı tipleri: Barlow Condensed ve Saira Stencil One (SIL Open Font License, Google Fonts)
