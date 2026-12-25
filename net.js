@@ -15,7 +15,7 @@ export const makeCode = (map, night, alt) => String(map === 'tasova' ? (alt === 
 export const readCode = c => { c = String(c).replace(/\D/g, ''); if (!/^\d{4}$/.test(c)) return null; if (/^[7890]/.test(c)) return { code: c, map: 'tasova', night: /^[90]/.test(c), alt: /^[80]/.test(c) ? 'hayatta' : 'dunya' }; const k = +c[0] - 1; if (k > 3) return { code: c, map: 'gecit', night: k === 5 }; return { code: c, map: k & 1 ? 'liman' : 'fab', night: k > 1 }; };
 export const cleanName = s => typeof s === 'string' ? s.replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 12) : '';
 let seq = 0, socket = null, clientId = '';
-const WS_URL = window.SONKAYIT_WS_URL || 'wss://SONKAYIT-SERVER-ADRESINI-BURAYA-YAZ';
+const WS_URL = window.SONKAYIT_WS_URL || 'wss://son-kayit-multiplayer.onrender.com';
 function wsSend(data) { if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(data)); }
 export async function open() { return WS_URL.startsWith('wss://') && !WS_URL.includes('BURAYA') ? true : null; }
 export async function join(c, name, foe = null) {
