@@ -1,22 +1,37 @@
-// Son Kayıt oda sunucusu, sürüm 4
+// Son Kayıt oda sunucusu, sürüm 5
 // 4 rakamlı oda: birlikte oynanan görevler (en çok 8 kişi). 5 rakamlı oda: karşılıklı savaş.
 // Karşılıklı savaşta kod 7, 8, 9 ya da 0 ile başlıyorsa Deşdiğin'dir (20 kişi, 4'er kişilik ekipler), değilse 4'e 4.
 // 4'e 4: üç raund oynanır, raund içinde yeniden doğulmaz; bir ekibin tamamı düşünce raundu öteki alır. 20 kişilikte vurulan önce bayılır, ekip arkadaşı kaldırabilir.
+// Ana menüde hesabı olanlar grup kurup yazılı ve sesli konuşur (en çok 4 kişi); ses oyuncular arasında gider, sunucu yalnız tanıştırır.
 // Açık odalar /odalar adresinde listelenir. Oda şifreli, botlu ya da botsuz kurulabilir; "rastgele başlat" başlamaya en yakın şifresiz odaya sokar.
 import { createServer } from 'node:http';
 import { WebSocketServer, WebSocket } from 'ws';
 import { randomUUID } from 'node:crypto';
+import { hesapKur, adAnahtar } from './hesap.js';
 
-const VERSION = 4;
+const VERSION = 5;
+const VICTORY = 5e3; // son rakip düşünce oyun bu kadar daha sürer, kazananlar kutlar
 const PORT = process.env.PORT || 3000;
 const COOP_MAX = 8, SMALL_MAX = 8, BIG_MAX = 20, TEAM_MAX = 4, BIG_TEAMS = 20, LANDINGS = 20;
-const ROUNDS = 3, ROUND_TIME = 180e3, ROUND_BREAK = 6e3, LANDING_WAIT = 32e3, TICK = 100;
+const ROUNDS = 3, ROUND_TIME = 180e3, ROUND_BREAK = 6e3, LANDING_WAIT = 42e3, TICK = 100;
 const QUICK_WAIT = 40e3, OPEN_WAIT = 180e3, FULL_WAIT = 6e3; // kendiliğinden başlama: rastgele oda, elle kurulan şifresiz oda, dolu oda
 const RETURN_WAIT = 20e3; // savaş sürerken bağlantısı kopan oyuncunun geri dönme süresi
 const rooms = new Map();
 
-const http = createServer((req, res) => {
-  res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'no-store' });
+// arkadaş listesinde görünen durum: hangi odada
+const nerede = k => { for (const r of rooms.values()) for (const p of r.players.values()) if (p.hk === k) return r.pvp ? { d: r.st === 'oyun' ? 'oyunda' : 'odada', oda: r.code, sif: r.pass ? 1 : 0, gir: r.players.size < r.max && (r.st !== 'oyun' || !r.big) ? 1 : 0 } : { d: 'oyunda' }; return null; };
+const menuler = new Map(); // ana menüsü açık hesaplar: anahtar -> bağlantı
+const hesap = hesapKur({ durum: k => nerede(k) || (menuler.has(k) ? { d: 'acik', cag: 1 } : null), bitti: (k, haric) => { const m = menuler.get(k); if (m && m.s !== haric) m.ws.close(); } });
+const BAS = { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type,authorization', 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-max-age': '86400', 'cache-control': 'no-store' };
+// önümüzdeki vekil sunucunun yazdığı adres; oyuncunun kendi yazabildiği baştaki değerlere güvenilmez
+const ipOf = req => String(req.headers['cf-connecting-ip'] || String(req.headers['x-forwarded-for'] || '').split(',').pop() || req.socket?.remoteAddress || '?').trim().slice(0, 64);
+const govde = async req => { let s = ''; for await (const c of req) { s += c; if (s.length > 4096) throw new Error('uzun'); } return s ? JSON.parse(s) : {}; };
+const http = createServer(async (req, res) => {
+  if (String(req.url).startsWith('/hesap/')) {
+    if (req.method === 'OPTIONS') { res.writeHead(204, BAS); return res.end(); } let r; try { r = await hesap.istek(String(req.url).slice(7).split('?')[0], req.method === 'POST' ? await govde(req) : {}, ipOf(req), String(req.headers.authorization || '').replace(/^Bearer /, '')); } catch { r = { st: 400, d: { hata: 'Geçersiz istek.', kod: 'bicim' } }; }
+    res.writeHead(r.st, BAS); return res.end(JSON.stringify(r.d));
+  }
+  res.writeHead(200, BAS);
   if (String(req.url).startsWith('/odalar')) return res.end(JSON.stringify({ v: VERSION, l: listRooms() }));
   res.end(JSON.stringify({ service: 'Son Kayit oda sunucusu', status: 'online', version: VERSION, rooms: rooms.size }));
 });
@@ -54,18 +69,61 @@ function newCode() { let c; do c = '7889'[Math.floor(Math.random() * 4)] + Strin
 
 // ---- bekleme alanı ve ekipler
 const members = (room, t, inGame = false) => [...room.players.values()].filter(p => p.team === t && (!inGame || p.in));
+const pick = l => l[Math.floor(Math.random() * l.length)];
+const emptyTeam = room => { for (let t = 1; t <= BIG_TEAMS; t++) if (!members(room, t).length) return t; return 0; };
+// yeni gelen rastgele bir ekibe düşer. Ekipler dörder kişilik dolar; botsuz odada en az iki ekip açılır, yeni ekip ancak yer kalmayınca kurulur
 function freeTeam(room) {
-  if (!room.big) return members(room, 1).length <= members(room, 2).length ? 1 : 2;
-  for (let t = 1; t <= BIG_TEAMS; t++) if (!members(room, t).length) return t;
-  for (let t = 1; t <= BIG_TEAMS; t++) if (members(room, t).length < TEAM_MAX) return t;
-  return 1;
+  if (!room.big) { const a = members(room, 1).length, b = members(room, 2).length; return a === b ? pick([1, 2]) : a < b ? 1 : 2; }
+  const l = []; for (let t = 1; t <= BIG_TEAMS; t++) { const n = members(room, t).length; if (n) l.push([t, n]); }
+  const acik = l.filter(x => x[1] < TEAM_MAX), gerek = Math.max(room.bot ? 1 : 2, Math.ceil((room.players.size + 1) / TEAM_MAX));
+  if (!acik.length || l.length < gerek) return emptyTeam(room) || (acik.length ? pick(acik)[0] : 1);
+  const az = Math.min(...acik.map(x => x[1])); return pick(acik.filter(x => x[1] === az))[0];
 }
+// arkadaşının yanına gelen, yer varsa onun ekibine girer
+function friendTeam(room, h, ad) { if (!h?.k || typeof ad !== 'string') return 0; const k = adAnahtar(ad.slice(0, 20)); if (!h.h?.ark?.includes(k)) return 0; const q = [...room.players.values()].find(x => x.hk === k); return q && members(room, q.team).length < TEAM_MAX ? q.team : 0; }
+// ---- ana menüde arkadaş grubu
+const GRUP_MAX = 4, metin = t => typeof t === 'string' ? t.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 140) : '';
+const sik = (m, ad, en, sure) => { const n = Date.now(), l = m.sy[ad] = (m.sy[ad] || []).filter(x => n - x < sure); if (l.length >= en) return true; l.push(n); return false; };
+const grupTell = g => { const uye = [...g.uye.values()].map(m => { const d = nerede(m.k); return [m.id, m.ad, m.mik && !d ? 1 : 0, d ? 1 : 0, d?.gir ? d.oda : '', d?.sif ? 1 : 0]; }); for (const m of g.uye.values()) send(m.ws, { type: 'grup', ben: m.id, uye }); };
+const grupDurum = k => { const g = k && menuler.get(k)?.g; if (g) grupTell(g); };
+function grupCik(m) { const g = m.g; if (!g) return; m.g = null; m.mik = 0; g.uye.delete(m.k); send(m.ws, { type: 'grup', ben: m.id, uye: [] }); if (g.uye.size === 1 && !g.dav.size) { for (const q of g.uye.values()) { q.g = null; q.mik = 0; send(q.ws, { type: 'grup', ben: q.id, uye: [] }); } g.uye.clear(); } else grupTell(g); }
+function menuGir(ws, u) {
+  const e = menuler.get(u.k); const m = ws.mn = { ws, k: u.k, ad: u.ad, s: u.s, id: randomUUID().slice(0, 8), g: null, mik: 0, sy: {}, bek: new Map() };
+  if (e) { menuler.delete(u.k); grupCik(e); send(e.ws, { type: 'error', code: 'baska', message: 'Hesabın başka bir pencerede açıldı.' }); e.ws.close(); } menuler.set(u.k, m); send(ws, { type: 'hazir', id: m.id });
+}
+const menuCik = m => { if (menuler.get(m.k) === m) menuler.delete(m.k); grupCik(m); };
+async function menuIsle(m, d) {
+  if (menuler.get(m.k) !== m) return; const soyle = text => send(m.ws, { type: 'gmsg', text });
+  if (d.type === 'dav') { // arkadaşını gruba çağır
+    const k = adAnahtar(String(d.ad || '').slice(0, 20)), u = await hesap.bak(m.k), q = menuler.get(k); if (!u?.ark?.includes(k)) return soyle('Yalnız arkadaşını çağırabilirsin.'); if (!q) return soyle(nerede(k) ? 'Arkadaşın şu an bir odada.' : 'Arkadaşın şu an oyunda değil.');
+    if (nerede(k)) return soyle('Arkadaşın şu an bir odada.'); if (q.g && q.g === m.g) return; if ((m.g?.uye.size || 1) >= GRUP_MAX) return soyle('Grup dolu, en çok dört kişi olur.'); if (sik(m, 'dav', 8, 60e3)) return soyle('Biraz bekleyip yeniden çağır.');
+    const g = m.g ??= { id: randomUUID().slice(0, 8), uye: new Map([[m.k, m]]), dav: new Map() }; g.dav.set(k, Date.now()); q.bek.set(g.id, g); send(q.ws, { type: 'davet', g: g.id, ad: m.ad }); soyle(`${q.ad} çağrıldı.`); grupTell(g);
+    setTimeout(() => { if (Date.now() - (g.dav.get(k) || 0) < 29e3) return; if (g.dav.delete(k)) { q.bek.delete(g.id); send(q.ws, { type: 'davson', g: g.id }); if (g.uye.size === 1 && !g.dav.size) for (const x of [...g.uye.values()]) grupCik(x); } }, 30e3); return;
+  }
+  if (d.type === 'kat' || d.type === 'gred') {
+    const g = m.bek.get(String(d.g || '')); if (!g) return; m.bek.delete(g.id); if (!g.dav.delete(m.k)) return;
+    if (d.type === 'gred' || !g.uye.size || g.uye.size >= GRUP_MAX) { for (const q of g.uye.values()) send(q.ws, { type: 'gmsg', text: `${m.ad} şu an katılamıyor.` }); if (d.type === 'kat') soyle('Grup kapanmış ya da dolmuş.'); if (g.uye.size === 1 && !g.dav.size) for (const x of [...g.uye.values()]) grupCik(x); return; }
+    grupCik(m); m.g = g; g.uye.set(m.k, m); return grupTell(g);
+  }
+  if (d.type === 'gcik') return grupCik(m); const g = m.g; if (!g || nerede(m.k)) return; // odadayken grup susar: savaştaki konuşma kuralı buradan delinmesin
+  if (d.type === 'gmik') { m.mik = d.a ? 1 : 0; return grupTell(g); }
+  if (d.type === 'gyaz') { const t = metin(d.t); if (!t) return; if (sik(m, 'yaz', 5, 10e3)) return soyle('Biraz yavaş yaz.'); for (const q of g.uye.values()) if (!nerede(q.k)) send(q.ws, { type: 'gyazi', id: m.id, ad: m.ad, t }); return; }
+  if (d.type === 'gto') { const q = [...g.uye.values()].find(x => x.id === d.to); if (q && q !== m && !nerede(q.k)) send(q.ws, { type: 'gfrom', id: m.id, data: d.data }); }
+}
+
 const lobby = room => ({
   type: 'lobby', st: room.st, owner: room.owner, big: room.big, max: room.max, seed: room.seed, el: room.st === 'oyun' ? Date.now() - (room.big ? room.t0 : room.rt) : 0,
   sc: room.sc, rs: room.rs, rd: room.rd, son: ROUNDS, ara: room.ara ? Math.max(0, room.ara - Date.now()) : 0, sure: ROUND_TIME, lz: room.lz, bot: room.bot ? 1 : 0, bots: room.bots, sif: room.pass ? 1 : 0, quick: room.quick ? 1 : 0, sn: room.at ? Math.max(0, room.at - Date.now()) : null,
-  pl: [...room.players.values()].map(p => [p.id, p.name, p.team, p.in ? 1 : 0, p.alive ? 1 : 0, p.kills, p.deaths, p.dw ? 1 : 0])
+  pl: [...room.players.values()].map(p => [p.id, p.name, p.team, p.in ? 1 : 0, p.alive ? 1 : 0, p.kills, p.deaths, p.dw ? 1 : 0, p.hk ? 1 : 0])
 });
 const tell = room => { if (room.pvp) { clock(room); all(room, lobby(room)); } };
+
+// ---- kim kimi duyar. Oyun sürerken: ayaktakiler birbirini; ekibi yaşayan ölü yalnız kendi ekibini; ekibi tamamen düşenler yalnız birbirini
+const elenen = (room, p) => !p.in || !members(room, p.team, true).some(q => q.alive);
+function duyar(room, a, b) {
+  if (!room.pvp || room.st !== 'oyun') return true; if (a.in && b.in && a.team === b.team) return true;
+  const ea = elenen(room, a), eb = elenen(room, b); if (ea || eb) return ea && eb; return a.alive && b.alive;
+}
 
 // p yoksa geri sayım bitmiştir
 function startMatch(room, p) {
@@ -74,12 +132,17 @@ function startMatch(room, p) {
   if (!ready(room)) { if (p) send(p.ws, { type: 'msg', text: 'Başlamak için en az iki ekip gerekli.' }); return; }
   room.at = 0; room.bots = room.bot ? Math.max(0, room.max - room.players.size) : 0; // eksik oyuncu sayısını botlar tamamlar
   room.st = 'oyun'; room.seed = 1 + Math.floor(Math.random() * 2e9); room.t0 = Date.now(); room.sc = [0, 0]; room.lz = {}; room.kv.clear(); room.n = teams.size;
-  room.rd = room.big ? 0 : 1; room.rs = [0, 0]; room.rt = room.t0; room.ara = 0;
+  room.rd = room.big ? 0 : 1; room.rs = [0, 0]; room.rt = room.t0; room.ara = 0; room.zf = 0;
   for (const q of room.players.values()) { q.in = q.alive = true; q.dw = null; q.kills = q.deaths = 0; q.data = null; }
   tell(room);
 }
+// son rakip düştü: beş saniye daha sürer, bu sürede kimse ölmez
+function victory(room, win) {
+  if (room.st !== 'oyun' || room.zf) return; if (!win) return endMatch(room, 0); const s = room.seed; room.zf = Date.now() + VICTORY; all(room, { type: 'zafer', win, ms: VICTORY });
+  setTimeout(() => { if (rooms.get(room.key) === room && room.zf && room.seed === s) endMatch(room, win); }, VICTORY);
+}
 function endMatch(room, win) {
-  if (room.st !== 'oyun') return;
+  if (room.st !== 'oyun') return; room.zf = 0;
   const l = lobby(room); room.st = 'bekleme'; room.ara = 0; all(room, { type: 'end', win, sc: l.sc, rs: l.rs, pl: l.pl, n: room.n, bots: room.bots });
   for (const q of room.players.values()) { q.in = q.alive = false; q.dw = null; }
   tell(room);
@@ -88,7 +151,7 @@ function endMatch(room, win) {
 function endRound(room, win) {
   if (room.st !== 'oyun' || room.big || room.ara) return;
   if (win) room.rs[win - 1]++; all(room, { type: 'raund', st: 'bitti', no: room.rd, win, rs: room.rs });
-  if (room.rd >= ROUNDS) return endMatch(room, room.rs[0] === room.rs[1] ? 0 : room.rs[0] > room.rs[1] ? 1 : 2);
+  if (room.rd >= ROUNDS) { tell(room); return victory(room, room.rs[0] === room.rs[1] ? 0 : room.rs[0] > room.rs[1] ? 1 : 2); }
   room.ara = Date.now() + ROUND_BREAK; tell(room);
 }
 function nextRound(room) {
@@ -97,10 +160,10 @@ function nextRound(room) {
 }
 const standing = (room, t) => members(room, t, true).filter(p => p.alive).length;
 function check(room, last) {
-  if (room.st !== 'oyun') return;
+  if (room.st !== 'oyun' || room.zf) return;
   if (room.big) {
     const t = new Set([...room.players.values()].filter(p => p.in && p.alive).map(p => p.team));
-    if (!t.size || (t.size === 1 && room.bots <= 0)) endMatch(room, t.size ? [...t][0] : room.bots > 0 ? 0 : last || 0);
+    if (!t.size || (t.size === 1 && room.bots <= 0)) victory(room, t.size ? [...t][0] : room.bots > 0 ? 0 : last || 0);
     return;
   }
   const a = members(room, 1, true).length, b = members(room, 2, true).length;
@@ -108,7 +171,7 @@ function check(room, last) {
   if (room.ara) return; const x = standing(room, 1), y = standing(room, 2); if (!x || !y) endRound(room, x ? 1 : y ? 2 : 0);
 }
 function died(room, p, by, w) {
-  if (room.st !== 'oyun' || !p.in || !p.alive || room.ara) return;
+  if (room.st !== 'oyun' || !p.in || !p.alive || room.ara || room.zf) return;
   if (p.dw) { if (!room.players.has(by)) { by = p.dw.by; w ||= p.dw.w; } p.dw = null; }
   const k = room.players.get(by); p.deaths++; p.alive = false;
   if (k && k !== p && k.in && k.team !== p.team) { k.kills++; if (!room.big) room.sc[k.team - 1]++; }
@@ -120,7 +183,7 @@ function wipe(room, t) {
   died(room, l[0], l[0].dw.by, l[0].dw.w);
 }
 function downed(room, p, by, w) {
-  if (room.st !== 'oyun' || !room.big || !p.in || !p.alive || p.dw) return;
+  if (room.st !== 'oyun' || !room.big || !p.in || !p.alive || p.dw || room.zf) return;
   const k = room.players.get(by), ok = k && k !== p && k.in && k.team !== p.team; p.dw = { by: ok ? k.id : '', w: clean(w) };
   all(room, { type: 'bay', peer: p.id, by: ok ? k.id : null, w: p.dw.w }); tell(room); wipe(room, p.team);
 }
@@ -149,7 +212,7 @@ setInterval(() => { for (const room of rooms.values()) if (room.pvp) flush(room)
 setInterval(() => {
   for (const room of rooms.values()) {
     if (room.st === 'bekleme' && room.at && Date.now() >= room.at) startMatch(room);
-    if (room.st !== 'oyun') continue; const el = Date.now() - room.t0;
+    if (room.st !== 'oyun' || room.zf) continue; const el = Date.now() - room.t0;
     if (!room.big) { // süre dolarsa ayakta daha çok kişisi olan ekip raundu alır
       if (room.ara) { if (Date.now() >= room.ara) nextRound(room); } else if (Date.now() - room.rt >= ROUND_TIME) { const a = standing(room, 1), b = standing(room, 2); endRound(room, a === b ? 0 : a > b ? 1 : 2); }
     }
@@ -165,7 +228,7 @@ setInterval(() => { for (const ws of wss.clients) { if (ws.live === false) { ws.
 // oyuncu odadan gerçekten çıkar
 function leaveRoom(room, p) {
   if (room.players.get(p.id) !== p) return; clearTimeout(p.timer); if (p.in && p.alive) died(room, p, p.gone ? p.lastBy : null, p.gone ? p.lastW : '');
-  room.players.delete(p.id); for (const q of room.players.values()) q.sent.delete(p.id);
+  room.players.delete(p.id); for (const q of room.players.values()) q.sent.delete(p.id); setTimeout(grupDurum, 0, p.hk);
   all(room, { type: 'left', peer: p.id });
   if (!room.players.size) { rooms.delete(room.key); return; }
   if (room.owner === p.id) room.owner = [...room.players.values()][0].id;
@@ -180,10 +243,17 @@ wss.on('connection', ws => {
   let p = null, room = null, n = 0, t0 = Date.now();
   ws.live = true; ws.on('pong', () => { ws.live = true; }); ws.on('error', () => { });
 
+  ws.bek = null; // hesap denetimi sürerken gelen iletiler sırasıyla bekler
   ws.on('message', buf => {
     ws.live = true; const now = Date.now(); if (now - t0 > 1000) { t0 = now; n = 0; } if (++n > 150) return;
     let m; try { m = JSON.parse(buf.toString()); } catch { return; } if (!m || typeof m !== 'object') return;
 
+    if (m.type === 'join' && typeof m.hes === 'string' && hesap.acik && !m.__h) { ws.bek = []; hesap.kim(m.hes).catch(() => null).then(u => { const l = ws.bek; ws.bek = null; isle({ ...m, __h: u || {} }); for (const x of l) isle(x); }); return; }
+    if (ws.bek) { if (ws.bek.length < 50) ws.bek.push(m); return; } isle(m.type === 'join' ? { ...m, __h: undefined } : m);
+  });
+  function isle(m) { if (ws.readyState !== WebSocket.OPEN) return;
+    if (ws.mn) { if (m.type === 'nab') return send(ws, { type: 'nab' }); menuIsle(ws.mn, m).catch(e => console.error('grup', e?.message || e)); return; }
+    if (m.type === 'grup') { if (p) return; ws.bek = []; hesap.kim(m.hes).catch(() => null).then(u => { const l = ws.bek; ws.bek = null; if (ws.readyState !== WebSocket.OPEN) return; if (!u) { send(ws, { type: 'error', code: 'oturum', message: 'Oturum kapalı.' }); return ws.close(); } menuGir(ws, u); for (const x of l) isle(x); }); return; }
     if (m.type === 'join') {
       if (p) return; const no = (message, code) => { room = null; send(ws, { type: 'error', message, code }); ws.close(); };
       let key = String(m.room || ''), yeni = m.yeni && typeof m.yeni === 'object' ? m.yeni : null;
@@ -203,8 +273,8 @@ wss.on('connection', ws => {
       room = rooms.get(key);
       if (room.players.size >= room.max) { send(ws, { type: 'error', message: 'Oda dolu.', code: 'dolu' }); room = null; return ws.close(); }
       room.no = (room.no || 0) + 1;
-      p = { id: randomUUID().slice(0, 8), ws, data: null, ver: 0, sent: new Map(), no: room.no, name: clean(m.name) || 'Oyuncu', team: 0, in: false, alive: false, dw: null, kills: 0, deaths: 0, tok: randomUUID(), don: !!m.don, gone: 0, timer: null, queue: [] };
-      if (room.pvp) p.team = freeTeam(room); room.owner ??= p.id;
+      p = { id: randomUUID().slice(0, 8), ws, data: null, ver: 0, sent: new Map(), no: room.no, name: clean(m.__h?.ad || m.name) || 'Oyuncu', hk: m.__h?.k || null, yz: [], team: 0, in: false, alive: false, dw: null, kills: 0, deaths: 0, tok: randomUUID(), don: !!m.don, gone: 0, timer: null, queue: [] };
+      if (room.pvp) p.team = friendTeam(room, m.__h, m.yan) || freeTeam(room); room.owner ??= p.id; setTimeout(grupDurum, 0, p.hk);
       const peers = [...room.players.values()].map(q => ({ id: q.id, data: q.data || {} })); room.players.set(p.id, p);
       if (room.pvp) clock(room);
       send(ws, { type: 'welcome', v: VERSION, code: room.code, id: p.id, tok: p.tok, peers, kv: [...room.kv.values()], lobby: room.pvp ? lobby(room) : null });
@@ -225,12 +295,18 @@ wss.on('connection', ws => {
       return all(room, { type: 'ev', peer: p.id, data: m.data }, p);
     }
     // yalnız bir kişiye: isabet bildirimi ve sesli konuşma bağlantısı
-    if (m.type === 'to') { const q = room.players.get(m.to); if (q?.gone) hold(room, q, p.id, m.data); else if (q) send(q.ws, { type: 'from', peer: p.id, data: m.data }); return; }
+    if (m.type === 'to') { const q = room.players.get(m.to); if (q && m.data?.v && !duyar(room, p, q)) return; if (q?.gone) hold(room, q, p.id, m.data); else if (q) send(q.ws, { type: 'from', peer: p.id, data: m.data }); return; }
 
     if (!room.pvp) return;
+    // yazışma: yalnız hesabı olan yazar, yalnız duyması uygun olan alır
+    if (m.type === 'yaz') {
+      const t = metin(m.t); if (!t) return; if (!p.hk) return send(ws, { type: 'msg', text: 'Yazmak için hesabınla girmelisin.' });
+      const n = Date.now(); p.yz = p.yz.filter(x => n - x < 10e3); if (p.yz.length >= 5) return send(ws, { type: 'msg', text: 'Biraz yavaş yaz.' }); p.yz.push(n);
+      const d = JSON.stringify({ type: 'yazi', peer: p.id, ad: p.name, ekip: p.team, t }); for (const q of room.players.values()) if (q === p || duyar(room, p, q)) raw(q.ws, d); return;
+    }
     if (m.type === 'team') {
       if (room.st === 'oyun' && p.in) return; const last = room.big ? BIG_TEAMS : 2;
-      const t = m.team === 0 && room.big ? freeTeam(room) : m.team;
+      const t = m.team === 0 && room.big ? emptyTeam(room) : m.team;
       if (!int(t, 1, last) || t === p.team || members(room, t).length >= TEAM_MAX) return; p.team = t; return tell(room);
     }
     if (m.type === 'start') return startMatch(room, p);
@@ -248,9 +324,10 @@ wss.on('connection', ws => {
       if (members(room, p.team, true)[0] !== p) return; // yeri ekibin ilk üyesi seçer
       if (giveLanding(room, p.team, m.i)) tell(room); else send(ws, { type: 'msg', text: 'O yere başka ekip iniyor, başka yer seç.' });
     }
-  });
+  }
 
   ws.on('close', () => {
+    if (ws.mn) return menuCik(ws.mn);
     if (!p || !room || p.ws !== ws) return;
     if (p.don && !p.bye && room.pvp && room.st === 'oyun' && p.in && p.alive) { p.gone = Date.now(); p.timer = setTimeout(() => { if (p.gone) leaveRoom(room, p); }, RETURN_WAIT); return; }
     leaveRoom(room, p);
