@@ -1,0 +1,32 @@
+name: Oyunu yayinla
+on:
+  push:
+    branches: [main]
+    paths: ['oyun.zip.*', '.github/workflows/oyun.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  yayinla:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          cat oyun.zip.? > /tmp/oyun.zip
+          sha256sum /tmp/oyun.zip
+          mkdir site
+          unzip -q /tmp/oyun.zip -d site
+          test -f site/index.html
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: d
+        uses: actions/deploy-pages@v5
