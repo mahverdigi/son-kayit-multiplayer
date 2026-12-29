@@ -36,6 +36,7 @@ setInterval(() => { const n = Date.now(); for (const [k, s] of sayac) if (s[1] <
 export const adAnahtar = s => String(s).normalize('NFC').toLocaleLowerCase('tr').replace(/ı/g, 'i');
 const AD = /^[\p{L}\p{N}._-]{3,12}$/u;
 
+export const kvAc = env => env.KV_URL && env.KV_TOKEN ? kvDepo(env.KV_URL, env.KV_TOKEN) : null;
 export function hesapKur({ env = process.env, durum = () => null, bitti = () => { } } = {}) {
   const D = env.KV_URL && env.KV_TOKEN ? kvDepo(env.KV_URL, env.KV_TOKEN) : env.HESAP_DOSYASI ? dosyaDepo(env.HESAP_DOSYASI) : null;
   // tek sunucu çalışır: okunan hesap bellekte durur, her değişiklik hemen kalıcı yere yazılır. Aynı hesabın işleri sıraya girer

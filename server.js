@@ -7,7 +7,8 @@
 import { createServer } from 'node:http';
 import { WebSocketServer, WebSocket } from 'ws';
 import { randomUUID } from 'node:crypto';
-import { hesapKur, adAnahtar } from './hesap.js';
+import { hesapKur, adAnahtar, kvAc } from './hesap.js';
+import { geriKur, EN_GOVDE } from './geri.js';
 
 const VERSION = 6;
 const VICTORY = 5e3; // son rakip düşünce oyun bu kadar daha sürer, kazananlar kutlar
@@ -25,10 +26,15 @@ const hesap = hesapKur({ durum: k => nerede(k) || (menuler.has(k) ? { d: 'acik',
 const BAS = { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type,authorization', 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-max-age': '86400', 'cache-control': 'no-store' };
 // önümüzdeki vekil sunucunun yazdığı adres; oyuncunun kendi yazabildiği baştaki değerlere güvenilmez
 const ipOf = req => String(req.headers['cf-connecting-ip'] || String(req.headers['x-forwarded-for'] || '').split(',').pop() || req.socket?.remoteAddress || '?').trim().slice(0, 64);
-const govde = async req => { let s = ''; for await (const c of req) { s += c; if (s.length > 4096) throw new Error('uzun'); } return s ? JSON.parse(s) : {}; };
+const geri = geriKur({ depo: kvAc(process.env) });
+const govde = async (req, en = 4096) => { let s = ''; req.setEncoding?.('utf8'); for await (const c of req) { s += c; if (s.length > en) throw new Error('uzun'); } return s ? JSON.parse(s) : {}; };
 const http = createServer(async (req, res) => {
   if (String(req.url).startsWith('/hesap/')) {
     if (req.method === 'OPTIONS') { res.writeHead(204, BAS); return res.end(); } let r; try { r = await hesap.istek(String(req.url).slice(7).split('?')[0], req.method === 'POST' ? await govde(req) : {}, ipOf(req), String(req.headers.authorization || '').replace(/^Bearer /, '')); } catch { r = { st: 400, d: { hata: 'Geçersiz istek.', kod: 'bicim' } }; }
+    res.writeHead(r.st, BAS); return res.end(JSON.stringify(r.d));
+  }
+  if (String(req.url).startsWith('/geri/')) {
+    if (req.method === 'OPTIONS') { res.writeHead(204, BAS); return res.end(); } const is = String(req.url).slice(6).split('?')[0]; let r; try { r = await geri.istek(is, req.method === 'POST' ? await govde(req, is === 'gonder' ? EN_GOVDE : 4096) : {}, ipOf(req)); } catch { r = { st: 400, d: { hata: 'Geçersiz istek.', kod: 'bicim' } }; }
     res.writeHead(r.st, BAS); return res.end(JSON.stringify(r.d));
   }
   res.writeHead(200, BAS);
