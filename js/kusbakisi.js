@@ -1,0 +1,21 @@
+// M haritasının resmi: oyun dünyasının kendisi tepeden, dik bakışla çizilir. Ayrı bir harita resmi yoktur, ne varsa o görünür.
+import * as T from 'three';
+export function kusCizer({ s, grup, night, par, GEO, kum, uz, gizle, fogU, golge, L, sifirla }) {
+  const cam = new T.OrthographicCamera(-1, 1, 1, -1, 1, 10); cam.rotation.order = 'YXZ'; cam.rotation.set(-Math.PI / 2, 0, 0);
+  const tM = new T.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: null }, ex: { value: night ? 16 : .37 }, px: { value: new T.Vector2() } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `varying vec2 u;uniform sampler2D t;uniform float ex;uniform vec2 px;
+vec3 al(vec2 q){vec3 c=min(texture2D(t,q).rgb,vec3(40.))*ex;return c/(1.+dot(c,vec3(.2126,.7152,.0722))*.55);}
+void main(){vec3 c=al(u),b=(al(u+vec2(px.x,0.))+al(u-vec2(px.x,0.))+al(u+vec2(0.,px.y))+al(u-vec2(0.,px.y)))*.25;c=max(vec3(0.),c+(c-b)*.45);float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,1.04)*vec3(.93,1.,1.02);c=pow(clamp(c,0.,1.),vec3(1./2.2));gl_FragColor=vec4(c,1.);}` }), sc = new T.Scene(), dz = new T.Mesh(new T.PlaneGeometry(2, 2), tM), oc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); dz.frustumCulled = false; sc.add(dz);
+  let A = null, B = null; const kapat = () => { A?.dispose(); B?.dispose(); A = B = null; };
+  // x, z: orta nokta; g: görünen genişlik (m); resim w×h
+  const cek = (R, x, z, g, w, h, cv) => {
+    if (!A || A.width !== w) { kapat(); A = new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, samples: Math.min(4, R.capabilities.maxSamples) }); B = new T.WebGLRenderTarget(w, h, { depthBuffer: false }); }
+    const y = Math.max(1600, Math.min(60000, g * 6)), hg = g / 2, hh = hg * h / w; cam.left = -hg; cam.right = hg; cam.top = hh; cam.bottom = -hh; cam.near = Math.max(1, y - 1400); cam.far = y + 120; cam.position.set(x, y, z); cam.updateMatrixWorld(true); cam.updateProjectionMatrix();
+    const kat = [], gz = gizle.filter(Boolean).map(o => [o, o.visible]), kv = kum.map(k => k.m.visible), uv = uz.map(k => k.m.visible), pg = par.map(c => c.m.geometry), fd = s.fog?.density, bg = s.background, rt = R.getRenderTarget(), ac = R.autoClear, sa = R.shadowMap.autoUpdate, tm = R.toneMapping; const lod = g > 3400 ? 2 : g > 1300 ? 1 : 0;
+    try {
+      /* dünya dışındakiler katmanla saklanır: ışık sayısı değişmez, gölgeleyiciler yeniden derlenmez */ for (const o of s.children) if (o !== grup) o.traverse(q => { if (!q.isLight) { kat.push(q, q.layers.mask); q.layers.mask = 0; } }); gz.forEach(([o]) => { o.visible = false; }); for (const k of kum) k.m.visible = !k.kc || (k.kc === 1 ? g < 3600 : g < 1500); for (const k of uz) k.m.visible = true; for (const c of par) c.m.geometry = GEO[lod]; s.background = null; if (s.fog) s.fog.density = 0; fogU.uFd.value = 0; R.toneMapping = T.NoToneMapping; R.shadowMap.autoUpdate = false;
+      sifirla(); golge(R, x, L.ter.yer0(x, z), z, Math.max(1250, g * .54)); R.autoClear = true; R.setRenderTarget(A); R.clear(); R.render(s, cam); tM.uniforms.t.value = A.texture; tM.uniforms.px.value.set(1 / w, 1 / h); R.setRenderTarget(B); R.render(sc, oc);
+      const d = new Uint8Array(w * h * 4), gl = R.getContext(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); /* süren eşzamansız okuma tamponu bağlı bırakır, resim siyah gelirdi */ R.readRenderTargetPixels(B, 0, 0, w, h, d); const c = cv || document.createElement('canvas'); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const q = c.getContext('2d'), im = q.createImageData(w, h); for (let j = 0; j < h; j++) im.data.set(d.subarray((h - 1 - j) * w * 4, (h - j) * w * 4), j * w * 4); q.putImageData(im, 0, 0); return c;
+    } finally { for (let i = 0; i < kat.length; i += 2) kat[i].layers.mask = kat[i + 1]; gz.forEach(([o, v]) => { o.visible = v; }); kum.forEach((k, i) => { k.m.visible = kv[i]; }); uz.forEach((k, i) => { k.m.visible = uv[i]; }); par.forEach((c, i) => { c.m.geometry = pg[i]; }); s.background = bg; if (s.fog) { s.fog.density = fd; fogU.uFd.value = fd; } R.toneMapping = tm; R.shadowMap.autoUpdate = sa; R.autoClear = ac; R.setRenderTarget(rt); sifirla(); }
+  };
+  return { cek, kapat, tM };
+}
