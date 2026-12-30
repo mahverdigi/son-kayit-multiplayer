@@ -2,7 +2,6 @@ name: Oyunu yayinla
 on:
   push:
     branches: [main]
-    paths: ['oyun.zip.*', '.github/workflows/oyun.yml']
   workflow_dispatch:
 permissions:
   contents: read
