@@ -32,7 +32,18 @@ if (!/visible \) RE_Direct/.test(T.ShaderChunk.lights_fragment_begin)) T.ShaderC
 T.ShaderChunk.shadowmap_pars_fragment = T.ShaderChunk.shadowmap_pars_fragment.replace('texture2D( depths, uv )', 'textureLod( depths, uv, 0. )');
 T.ShaderChunk.lights_fragment_begin = T.ShaderChunk.lights_fragment_begin.replace(/directLight\.color \*= \( directLight\.visible && receiveShadow \) \? (get\w*Shadow\([\s\S]*?\)) : 1\.0;/g, 'if ( directLight.visible && receiveShadow ) directLight.color *= $1;');
 const TL = new T.TextureLoader();
-const loadTex = (u, srgb, rep = true, an = matchMedia('(pointer:coarse)').matches ? 4 : 8) => again(() => within(TL.loadAsync(u), 25000)).then(t => { if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = an; return t; });
+const loadTex = (u, srgb, rep = true, an = matchMedia('(pointer:coarse)').matches ? 4 : 8) => again(() => within(TL.loadAsync(u), 25000)).catch(() => {
+  console.warn('Eksik doku, yedek kullanılıyor:', u);
+  const normal = /(?:_n|nor_gl)\.(?:jpg|jpeg|png|webp)$/.test(u);
+  const arm = /_arm\.(?:jpg|jpeg|png|webp)$/.test(u);
+  const p = normal ? new Uint8Array([128, 128, 255, 255]) : arm ? new Uint8Array([255, 255, 0, 255]) : new Uint8Array([255, 255, 255, 255]);
+  const t = new T.DataTexture(p, 1, 1, T.RGBAFormat, T.UnsignedByteType);
+  t.needsUpdate = true;
+  if (rep) t.wrapS = t.wrapT = T.RepeatWrapping;
+  if (srgb) t.colorSpace = T.SRGBColorSpace;
+  t.anisotropy = an;
+  return t;
+}).then(t => { if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = an; return t; });
 
 // hazır ışığın yönü sondadan okunur: tuğla derzi, sıva çatlağı ve sac oluğu ışığa göre gölgelenir; dokudaki oyuk gölgesi de eklenir
 const REL = `float rel=1.;{vec3 pq=vW+inverseTransformDirection(normalize(vNormal),viewMatrix)*.35;pq.y-=textureLod(uHt,(pq.xz-uHb.xy)/uHb.zw,0.).r;float py=pq.y<1.4?(pq.y-.4):pq.y<2.6?1.+(pq.y-1.4)/1.2:2.+(pq.y-2.6)/2.;vec3 pc=vec3(((pq.x-uPg.x)/uPg.z+.5)/uPn.x,(clamp(py,0.,3.)+.5)/${PG.ys.length}.,((pq.z-uPg.y)/uPg.z+.5)/uPn.y);vec3 ld=(viewMatrix*vec4(texture(uPd,pc).rgb*2.-1.,0.)).xyz;rel=clamp((1.+2.2*dot(ld,normal))/max(.45,1.+2.2*dot(ld,normalize(vNormal))),.38,1.75)*mix(1.,texelRoughness.r,.6);}`;
