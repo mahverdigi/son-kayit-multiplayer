@@ -16,10 +16,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: |
-          cat oyun.zip.? > /tmp/oyun.zip
-          sha256sum /tmp/oyun.zip
           mkdir site
-          unzip -q /tmp/oyun.zip -d site
+          git archive HEAD | tar -x -C site
           test -f site/index.html
       - uses: actions/upload-pages-artifact@v5
         with:
