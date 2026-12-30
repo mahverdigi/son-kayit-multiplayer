@@ -1,10 +1,10 @@
-// Taşova görev zinciri. Yalnız metin ve yer bilgisi; işleyişi acik.js yürütür.
+// Deşdiğin görev zinciri. Yalnız metin ve yer bilgisi; işleyişi acik.js yürütür.
 // Konuşma: 'M: söz'. {de} yerine "kuzeybatıdaki", {y} yerine "kuzeybatı", {m} yerine metre gelir; söylendiği anda oyuncunun yerine göre hesaplanır.
 // Adımlar: git, al, temizle (yer sırası), gozle (dürbünle bak), dayan, mayin, coz, hedef, patlat, arac, konus
 export const KIM = { M: 'Merkez', T: 'Turna', H: 'Hatice Öğretmen', U: 'Dursun Amca', I: 'Muhtar İlhan', V: 'Vedat', R: 'Kumru', B: 'Sen', K: 'Kerem', A: 'Aslı' };
 export const GOREV = [
   { ad: 'Haritadan silinen yer', ozet: 'Karakolda ne olduğunu öğren', adim: [
-    { t: 'git', p: [-4, 74], r: 9, o: 'Terk edilmiş karakola yaklaş', s: ['T: Pilotunuz Turna. İndiğiniz yer Taşova. Yolu üç yıldır kapalı, haritada adı bile silik.', 'M: Vadiyi silahlı bir örgüt tutuyor. Köylü susuyor, karakoldan altı aydır ses yok.', 'M: Pusulanı çıkar. {de} karakola git, yaklaşık {m} metre.'] },
+    { t: 'git', p: [-4, 74], r: 9, o: 'Terk edilmiş karakola yaklaş', s: ['T: Pilotunuz Turna. İndiğiniz yer Deşdiğin. Yolu üç yıldır kapalı, haritada adı bile silik.', 'M: Vadiyi silahlı bir örgüt tutuyor. Köylü susuyor, karakoldan altı aydır ses yok.', 'M: Pusulanı çıkar. {de} karakola git, yaklaşık {m} metre.'] },
     { t: 'temizle', y: 3, o: 'Karakolu ele geçir', s: ['M: İçeride silahlılar var. Önce dürbünle say, sonra gir.'], f: ['B: Karakol bizde.'] },
     { t: 'al', p: [-17.4, 79.5], b: 'Nöbet defterini al', sn: 1.5, o: 'Nöbet defterini bul', s: ['M: Nöbet defterini bul. İlk odadaki masada olmalı, {y} tarafında.'], f: ['B: Son sayfada tek cümle var. “Bizi içeriden biri sattı.”', 'M: Karakolu üs yapıyoruz. Yaralanırsan buraya dön.'] } ] },
   { ad: 'Susan kasaba', ozet: 'Kasabada kimin konuşacağını bul', adim: [
@@ -61,7 +61,7 @@ export const GOREV = [
   { ad: 'Son uçuş', ozet: 'Vadiden çık', son: 1, adim: [
     { t: 'git', p: [-2, 66], r: 8, o: 'Karakoldaki iniş yerine dön', s: ['R: Kumru yolda. Karakolun önüne ineceğim, {y} yönünde, {m} metre.', 'M: Kalan herkes üstünüze gelecek. Araç bulursan durma.'] },
     { t: 'dayan', p: [-2, 68], sn: 100, her: 18, n: 4, o: 'Kumru gelene kadar dayan', s: ['M: Bir dakika kırk saniye. İniş yerini tut!'], f: ['R: Aşağıda sizi görüyorum. İniyorum!'] },
-    { t: 'konus', o: 'Telsizi dinle', s: ['M: Taşova dosyası kapandı. Yolu yarın açılıyor.', 'U: Kasabaya sahip çıkarım, merak etmeyin. Kırk yıl daha varım.', 'R: Yan koltuğu boş bıraktım. Turna’nın yeri orası.', 'M: Kartal, vadide hâlâ dağılmış gruplar var. İstersen kal, sana iş bulurum.'] } ] },
+    { t: 'konus', o: 'Telsizi dinle', s: ['M: Deşdiğin dosyası kapandı. Yolu yarın açılıyor.', 'U: Kasabaya sahip çıkarım, merak etmeyin. Kırk yıl daha varım.', 'R: Yan koltuğu boş bıraktım. Turna’nın yeri orası.', 'M: Kartal, vadide hâlâ dağılmış gruplar var. İstersen kal, sana iş bulurum.'] } ] },
 ];
 // zincir bitince ya da boşta: Merkez’in yolladığı kısa işler
 export const YAN = [

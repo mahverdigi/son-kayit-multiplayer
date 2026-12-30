@@ -1,0 +1,164 @@
+// Gövde duruşları: yere yatma ve sürünme, zıplama ve iniş, yaralı yürüyüşü; uzaktaki kişilerin seyrek hesaplanması; ilk şahısta yaralı eller.
+// Duruş bir sayı dizisidir (V): kalça yeri, omurga eğimleri, ayaklar, eller. Açılar gövdenin baktığı yöne göre kesin yazılır, eski karenin üstüne w payıyla biner.
+import * as T from 'three';
+import { bone, rotW, limb, armIK, hands, reach, longGrip, pistolGrip, magGrip, wound, poseRestore } from './people.js';
+import { woundGrow } from './people.js'; import { POZ } from './durus.js';
+const V3 = T.Vector3, Q = T.Quaternion, PI = Math.PI, D2 = PI / 180, UP = new V3(0, 1, 0), EX = new V3(1, 0, 0);
+const kis = (v, a, b) => Math.max(a, Math.min(b, v)), yum = (a, b, x) => { x = kis((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, ez = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), kar = (a, b, k) => a + (b - a) * k, zar = n => { const x = Math.sin(n * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); };
+
+// ---- iskeletin durağan hâli: her kemiğin T duruşundaki yönü ve yeri (herkeste aynı)
+const AD = ['hips', 'spine001', 'spine003', 'neck', 'head', 'thighL', 'thighR', 'shinL', 'shinR', 'footL', 'footR', 'toeL', 'toeR', 'upper_armL', 'upper_armR', 'forearmL', 'forearmR', 'handL', 'handR'], PR = ['index', 'middle', 'ring', 'pinky'];
+let RQ = null, RP = null; const PRM = {};
+function kem(o) {
+  if (o._hr) return o._hr; let sk = null; o.traverse(q => { if (q.isSkinnedMesh) sk ??= q.skeleton; }); const B = {}, m = new T.Matrix4(), s = new V3(), dur = b => { const i = sk.bones.indexOf(b), p = new V3(), q = new Q(); if (i >= 0) m.copy(sk.boneInverses[i]).invert().decompose(p, q, s); return { p, q }; };
+  for (const n of AD) B[n] = bone(o, n); if (!RQ) { RQ = {}; RP = {}; for (const n of AD) { const r = dur(B[n]); RQ[n] = r.q; RP[n] = r.p; } }
+  const P = {}; for (const S of ['L', 'R']) P[S] = [...PR.flatMap((f, j) => [1, 2, 3].map(i => [`f_${f}0${i}${S}`, i - 1, j])), ...[1, 2, 3].map(i => [`thumb0${i}${S}`, i + 2, 4])].map(([n, i, j]) => { const b = bone(o, n); if (!b) return null; PRM[n] ??= dur(b.parent).q.invert().multiply(dur(b).q); return { b, r: PRM[n], i, j }; }).filter(Boolean);
+  return o._hr = { B, P };
+}
+// parmaklar: k 0 düz, 1 yumruk; ac: aralarının açılması
+const KV = [.95, 1.25, .8, .25, .45, .5], qp = new Q(), qr = new Q(), EZ = new V3(0, 0, 1);
+export function parmak(o, S, k, ac = 0) { for (const x of kem(o).P[S]) { x.b.quaternion.copy(x.r).multiply(qp.setFromAxisAngle(EX, KV[x.i] * k * (x.j === 0 ? .86 : 1))); if (ac && x.i === 0) x.b.quaternion.multiply(qr.setFromAxisAngle(EZ, (x.j - 1.4) * ac * (S === 'L' ? 1 : -1))); } }
+
+// ---- duruş dizisi
+const YR = { h: 0, g: 3, b: 6, c: 9, n: 12, hd: 13, aL: 16, aR: 21, dL: 26, dR: 29, eL: 32, kL: 35, eR: 38, kR: 41, pL: 44, pR: 50, cu: 56, eg: 58, t: 59 }, NV = 61, AC = { g: 1, b: 1, c: 1, n: 1, hd: 1 };
+// h kalça [ön, sol, yükseklik], g kalça b bel c göğüs n boyun hd baş [öne eğim, sola dönüş, sağa yatış] derece; aL aR ayak [ön, sol, yükseklik, burun aşağı, dönüş]; dL dR dizin baktığı yön; eL eR bilek yeri, kL kR dirseğin yönü; pL pR [parmak yönü, avuç yönü]
+const dz = (o, t) => { const v = t ? t.slice() : new Float64Array(NV); for (const k in o) [].concat(o[k]).forEach((x, i) => v[YR[k] + i] = AC[k] || (k[0] === 'a' && i > 2) ? x * D2 : x); return v; };
+// anahtar duruşlar arası yumuşak geçiş
+function ara(K, q, r) { let i = 0; while (i < K.length - 2 && q > K[i + 1][0]) i++; const a = K[i], b = K[i + 1], p = K[i - 1] || a, n = K[i + 2] || b, h = b[0] - a[0], t = kis((q - a[0]) / h, 0, 1), t2 = t * t, t3 = t2 * t, h0 = 2 * t3 - 3 * t2 + 1, h1 = 1 - h0, h2 = t3 - 2 * t2 + t, h3 = t3 - t2, kp = h / (b[0] - p[0]), kn = h / (n[0] - a[0]); for (let j = 0; j < a[1].length; j++) r[j] = h0 * a[1][j] + h1 * b[1][j] + h2 * (b[1][j] - p[1][j]) * kp + h3 * (n[1][j] - a[1][j]) * kn; return r; }
+
+const t1 = new V3(), t2 = new V3(), t3 = new V3(), t4 = new V3(), t5 = new V3(), qa = new Q(), qb = new Q(), eu = new T.Euler(0, 0, 0, 'YXZ'), f0 = [new V3(), new V3()], fq = [new Q(), new Q()], mB = new T.Matrix4(), bX = new V3(), bY = new V3(), bZ = new V3();
+// elin dünyadaki yönü: F parmakların, A avucun baktığı yön
+const elQ = (S, F, A, r = new Q()) => { bY.copy(F).normalize(); bX.copy(A).multiplyScalar(S === 'L' ? 1 : -1); bX.addScaledVector(bY, -bX.dot(bY)).normalize(); bZ.crossVectors(bX, bY); return r.setFromRotationMatrix(mB.makeBasis(bX, bY, bZ)); };
+// gövdeye göre [ön, sol, yükseklik] -> dünya; yükseklik oradaki zeminden
+let oP = null, sY = 0, cY = 1, zW = null, zG = 0; const hazir = e => { oP = e.o.position; sY = Math.sin(e.yaw); cY = Math.cos(e.yaw); zW = e.G.W.ter ? e.G.W : null; zG = zW ? zW.yer(oP.x, oP.z, oP.y) : 0; };
+const zem = (x, z) => zW ? oP.y + kis(zW.yer(x, z, oP.y, .6, 1) - zG, -.85, .85) : oP.y, yon = (r, f, s, h) => r.set(sY * f + cY * s, h, cY * f - sY * s), yeri = (r, f, s, h) => { r.set(oP.x + sY * f + cY * s, 0, oP.z + cY * f - sY * s); r.y = zem(r.x, r.z) + h; return r; };
+const don = (b, n, e, w, p, y, r) => { qa.setFromEuler(eu.set(p, e.yaw + y, r)).multiply(RQ[n]); b.parent.getWorldQuaternion(qb).invert().multiply(qa); if (w >= 1) b.quaternion.copy(qb); else b.quaternion.slerp(qb, w); };
+// gövdeyi V dizisine göre kurar; w: eski duruşun üstüne binme payı, wL wR: kolların payı
+export function kur(e, v, w = 1, wL = w, wR = w) {
+  const o = e.o, { B } = kem(o); hazir(e); let eg = 0; if (v[58] > .01 && zW) { const a = yeri(t1, .1, 0, 0).y, b = yeri(t1, -1.4, 0, 0).y; eg = Math.atan2(a - b, 1.5) * v[58]; }
+  for (let i = 0; i < 2; i++) { const F = i ? B.footR : B.footL; F.getWorldPosition(f0[i]); F.getWorldQuaternion(fq[i]); }
+  don(B.hips, 'hips', e, w, v[3] - eg, v[4], v[5]); don(B.spine001, 'spine001', e, w, v[6] - eg, v[7], v[8]); don(B.spine003, 'spine003', e, w, v[9] - eg, v[10], v[11]); don(B.neck, 'neck', e, w, v[12] - eg * .5, v[14] * .4 + v[10] * .4, v[15] * .5); don(B.head, 'head', e, w, v[13], v[14], v[15]);
+  B.thighL.getWorldPosition(t1).add(B.thighR.getWorldPosition(t2)).multiplyScalar(.5); yeri(t2, v[0], v[1], v[2]).sub(t1).multiplyScalar(w); B.hips.getWorldPosition(t1).add(t2); B.hips.position.copy(B.hips.parent.worldToLocal(t1));
+  for (let i = 0; i < 2; i++) { const S = i ? 'R' : 'L', k = i ? 21 : 16, d = i ? 29 : 26, U = B['thigh' + S], F = B['shin' + S], H = B['foot' + S]; yeri(t3, v[k], v[k + 1], v[k + 2]); f0[i].lerp(t3, w); qa.setFromEuler(eu.set(v[k + 3] - (v[k + 3] > .9 ? eg : 0), e.yaw, 0)).multiply(qb.setFromAxisAngle(UP, v[k + 4])).multiply(RQ['foot' + S]); fq[i].slerp(qa, w); U.getWorldPosition(t4).add(yon(t5, v[d], v[d + 1], v[d + 2])); limb(U, F, H, f0[i], t4, 1, fq[i]); const a = v[59 + i] * w; if (Math.abs(a) > .02) rotW(B['toe' + S], yon(t5, 0, 1, 0), -a); }
+  if (wL > 0) kol(e, 'L', v, wL); if (wR > 0) kol(e, 'R', v, wR);
+}
+function kol(e, S, v, w) { const { B } = kem(e.o), l = S === 'L', k = l ? 32 : 38, p = l ? 44 : 50; yeri(t3, v[k], v[k + 1], v[k + 2]); elQ(S, yon(t4, v[p], v[p + 1], v[p + 2]), yon(t5, v[p + 3], v[p + 4], v[p + 5]), qr); const q = qr.clone(); B['upper_arm' + S].getWorldPosition(t4).add(yon(t5, v[k + 3], v[k + 4], v[k + 5])); limb(B['upper_arm' + S], B['forearm' + S], B['hand' + S], t3, t4, w, q); if (w > .5) parmak(e.o, S, v[l ? 56 : 57], .05); }
+
+// ==== yere yatma: diz kırılır, sağ ayak geriye gider, sol el ve dizler yere değer, göğüs iner
+const YB = { pL: [.85, .3, 0, 0, 0, -1], pR: [.85, -.3, 0, 0, 0, -1], cu: [.12, .3] };
+const Y1 = dz({ ...YB, h: [-.17, 0, .58], g: [46, 0, 0], b: [60, 0, 3], c: [66, 0, 4], n: 46, hd: [24, 0, 0], aL: [.13, .13, .104, 0, 8], aR: [-.16, -.13, .15, 34, -8], dL: [1, .25, .1], dR: [1, -.2, -.3], eL: [.44, .25, .22], kL: [-.3, 1, -.1], eR: [.2, -.25, .3], kR: [-.4, -1, 0], t: [0, .55] });
+const Y2 = dz({ h: [-.25, 0, .48], g: [62, 0, 0], b: [74, 0, 4], c: [80, 0, 5], n: 54, hd: [26, 0, 0], aL: [.0, .14, .12, 18, 8], aR: [-.62, -.15, .13, 66, -6], dL: [1, .5, .2], dR: [.8, -.2, -1], eL: [.27, .25, .055], t: [.2, 1.0] }, Y1);
+const Y3 = dz({ h: [-.37, 0, .43], g: [74, 0, 0], b: [80, 0, 3], c: [82, 0, 4], n: 56, hd: [24, 0, 0], aL: [-.56, .17, .19, 58, 6], aR: [-.84, -.15, .11, 74, -4], dL: [.8, .3, -1], eL: [.20, .26, .05], eg: .5, t: [.6, 1.1] }, Y2);
+const Y4 = dz({ h: [-.52, 0, .25], g: [85, 0, 0], b: [84, 0, 2], c: [80, 0, 2], n: 50, hd: [16, 0, 0], aL: [-1.18, .17, .12, 80, 20], aR: [-1.24, -.18, .10, 82, -22], dL: [.2, .3, -1], dR: [.2, -.3, -1], eL: [.12, .29, .05], kL: [-.6, 1, 0], eg: .9, t: [.5, .4] }, Y3);
+const Y5 = dz({ h: [-.645, 0, .128], g: [92, 0, 0], b: [80, 0, 0], c: [66, 0, 0], n: 34, hd: [7, 0, 0], aL: [-1.45, .25, .088, 84, 48], aR: [-1.47, -.27, .088, 84, -50], dL: [0, .7, -1], dR: [0, -.7, -1], eL: [.22, .2, .06], kL: [.1, .6, -1], eR: [.2, -.2, .06], kR: [.1, -.6, -1], eg: 1, t: [0, 0] }, Y4);
+const YK = [[0, Y1], [.24, Y1], [.38, Y2], [.54, Y3], [.77, Y4], [1, Y5]], SG = [[0, [-.10, 1.12, .27, .62, .62, .12]], [.24, [-.24, .68, .30, .50, .30, -.25]], [.52, [-.23, .36, .27, .22, .30, -.45]], [.77, [-.17, .20, .32, .06, .22, -.35]], [1, [-.052, .238, .335, 0, 0, 0]]], gv = new Float64Array(6), V = new Float64Array(NV), V2 = new Float64Array(NV), gP = new V3(), gQ = new Q();
+const yay = (e, dt, aim) => { e.aK = ez(e.aK || 0, aim ? 1 : 0, aim ? 9 : 4, dt); for (let i = 0; i < 3; i++) { e.rV += (-340 * e.rK - 24 * e.rV) * dt / 3; e.rK += e.rV * dt / 3; } e.trig = Math.max(0, (e.trig || 0) - dt * 8); };
+function yat(e, dt, s, aim) {
+  const o = e.o, g = e.gun, lg = e.kind !== 'pistol' && e.kind !== 'knife', T0 = performance.now() * .001 + e.ph; e.yatK = kis((e.yatK || 0) + (e.yat ? dt / .8 : -dt / .86), 0, 1); const k = e.yatK, w = yum(0, .2, k); ara(YK, k, V);
+  // sürünme: dirsek ve karşı diz sırayla ileri; basan dirsek yerde kalır
+  const cw = e.srK = ez(e.srK || 0, k > .97 && s > .12 ? 1 : 0, 7, dt), fz = e.srF = ((e.srF || 0) + s * dt / .8 * PI * 2) % (PI * 2), a = Math.cos(fz), b = Math.sin(fz), kal = Math.max(0, -b), kas = Math.max(0, b);
+  if (cw > .001) { const c = cw; V[2] += c * .012; V[4] += c * .13 * b; V[5] += c * .10 * a; V[7] += c * -.05 * b; V[8] += c * .07 * a; V[9] += c * .10; V[10] += c * -.15 * a; V[11] += c * -.09 * a; V[12] += c * .08; V[13] += c * .05; V[14] += c * .06 * a;
+    V[32] += c * (.02 + .2 * a); V[34] += c * .07 * kal; V[33] += c * .05; V[16] += c * (.24 - .22 * a); V[17] += c * .13 * (1 - a) * .5; V[18] += c * .03 * kas; V[21] += c * (.24 + .22 * a); V[22] -= c * .13 * (1 + a) * .5; V[23] += c * .03 * kal; V[20] += c * .35 * (1 - a) * .5; V[25] -= c * .35 * (1 + a) * .5; V[26] += c * .9 * (1 - a) * .5; V[27] += c * .8 * (1 - a) * .5; V[28] += c * .6 * (1 - a) * .5; V[29] += c * .9 * (1 + a) * .5; V[30] -= c * .8 * (1 + a) * .5; V[31] += c * .6 * (1 + a) * .5; }
+  const ap = kis(e.aimP || 0, -.35, .6) * yum(.8, 1, k), br = Math.sin(T0 * 1.7) * (1 - cw); V[9] += -ap * .35 + br * .008; V[13] -= ap * .7; V[14] += Math.sin(T0 * .47) * .16 * (aim ? 0 : 1) * (1 - cw) + kis(e.da || 0, -.6, .6) * .5; V[2] += br * .002; V[9] -= (e.ja || 0) * .4; V[10] += (e.jw || 0) * .5;
+  kur(e, V, w, 0, 0); if (e.civ) { kol(e, 'L', V, w); kol(e, 'R', V, w); return; }
+  let kb = 1; if (k < .26) { e.hold(dt, s, aim); gP.copy(g.position); gQ.copy(g.quaternion); kb = yum(0, .24, k); } else yay(e, dt, aim); ara(SG, k, gv);
+  let q = 0, rl = 0; if (e.reload > 0) { q = 1 - e.reload / 2.2; rl = Math.min(1, q * 7, (1 - q) * 7); } const yk = yum(.8, 1, k), cr = cw * (1 - rl); if (!lg) { gv[0] += .03 * yk; gv[1] += .03 * yk; gv[2] += .09 * yk; }
+  gv[0] += -.06 * cr; gv[1] += -.075 * cr + .01 * kas * cr; gv[2] += (-.05 - .15 * a) * cr; gv[3] += .06 * cr; gv[4] += (.62 - .16 * a) * cr; gv[5] += .4 * cr; gv[0] -= .03 * rl; gv[1] += .03 * rl; gv[3] -= .12 * rl; gv[4] += .3 * rl; gv[5] += .55 * rl; if (!aim && !rl) { gv[1] -= .02 * yk; gv[3] += .05 * yk; }
+  hazir(e); const zh = (yeri(t1, .25, 0, 0).y - oP.y) * w; g.position.set(gv[0], gv[1] + zh + Math.sin(ap) * .22, gv[2] - e.rK * .16); g.rotation.order = 'YXZ'; g.rotation.set(gv[3] - ap - e.rK * .22 + Math.sin(T0 * 1.1) * .005, gv[4], gv[5]); if (kb < 1) { g.position.lerpVectors(gP, g.position, kb); g.quaternion.slerpQuaternions(gQ, g.quaternion.clone(), kb); }
+  g.updateMatrixWorld(true); const { B } = kem(o), pr = B.upper_armR.getWorldPosition(new V3()).add(yon(t5, kar(-.3, .1, yk), -.8, -.9)), pl = B.upper_armL.getWorldPosition(new V3()).add(yon(t5, kar(-.3, .12, yk), .75, -.9)), G1 = lg ? longGrip(g) : pistolGrip(g), sg = Math.max(yum(.86, 1, k) * (1 - cw), 1 - yum(0, .16, k)); let L = G1;
+  if (rl) L = sarjor(e, g, G1, q, yeri(new V3(), -.05, .30, .09), lg); else sarjorBit(g);
+  if (sg < .999) { const p = yeri(new V3(), V[32], V[33], V[34]), eq = elQ('L', yon(t4, V[44], V[45], V[46]), yon(t5, V[47], V[48], V[49])); L = { p: p.lerp(L.p, sg), q: eq.slerp(L.q, sg), curl: sg > .5 ? L.curl : 0, thumb: sg > .5 && L.thumb }; }
+  hands(o, g, pr, pl, L, e.trig); if (sg < .5) parmak(o, 'L', cw > .5 ? .55 : .12, .06); e.hW = 0;
+}
+// ---- şarjör: sol el eskisini çıkarır, yelekten yenisini alıp takar; şarjör bu sırada eldedir. q 0-1 doldurma süresi, bt yelekteki cebin yeri
+const MGP = [new V3(0, -.08, 0), new V3(0, -.15, .1)], mE = new V3();
+export function sarjor(e, g, G1, q, bt, lg) { const m = magGrip(g, MGP[lg ? 1 : 0]), a1 = yum(.08, .2, q), a2 = yum(.22, .36, q) * (1 - yum(.44, .6, q)), a3 = yum(.72, .86, q), L = { p: G1.p.clone().lerp(m.p, a1).lerp(bt, a2), q: G1.q.clone().slerp(m.q, a1 * (1 - a3)), curl: .9 }; sarjorEl(g, L.p, m.p, q > .19 && q < .62, q > .33 && q < .41); L.p.lerp(G1.p, a3); return L; }
+// şarjör elin yaptığı yolu izler
+export function sarjorEl(g, el, yuva, on, giz) { const u = g.userData, m = u.mag; if (!m) return; u.mg0 ??= m.position.clone(); m.visible = !giz; if (!on) { m.position.copy(u.mg0); return; } mE.copy(el).sub(yuva).applyQuaternion(g.getWorldQuaternion(qa).invert()); if (m.parent !== g) mE.applyQuaternion(qb.copy(m.parent.quaternion).invert()); m.position.copy(u.mg0).add(mE); }
+export const sarjorBit = g => { const u = g.userData, m = u.mag; if (m && u.mg0 && (!m.visible || !m.position.equals(u.mg0))) { m.visible = true; m.position.copy(u.mg0); } };
+
+// ==== zıplama: ayaklar yerden itip karna çekilir, inerken yere uzanır; değince dizler yaylanır
+function hava(e, dt) {
+  const { B } = kem(e.o); hazir(e); let hy = 0, egm = 0, LF = 0, LY = 0, LP = 0, RF = 0, RY = 0, RP = 0, kv = 0;
+  if (e.hav != null) { const t = e.hav, i = 1 - yum(.03, .2, t), c = yum(.05, .26, t), d = yum(.6, 2.9, -e.havV); LF = .09 * c - .02 * d; LY = -.05 * i + .24 * c * (1 - .62 * d); LP = .55 * i + .30 * c * (1 - d) - .06 * d; RF = -.11 * c + .05 * d; RY = -.02 * i + .30 * c * (1 - .55 * d); RP = .75 * i + .55 * c * (1 - .7 * d); egm = .05 * i + .22 * c - .05 * d; hy = .02 * i; e.inV = Math.max(.5, -e.havV); e.inZ = 1; }
+  else { e.inZ = Math.max(0, e.inZ - dt / .46); const x = 1 - e.inZ, y = Math.sin(PI * Math.pow(x, .55)) * (x < 1 ? 1 : 0), g = kis(.10 + .028 * (e.inV || 3), .1, .3); hy = -g * y; egm = .9 * g * y; LF = .06 * (1 - yum(.6, 1, x)); RF = -.07 * (1 - yum(.6, 1, x)); kv = y; }
+  if (!e.yara) { const T0 = performance.now() * .001; for (let i = 0; i < 2; i++) { const F = i ? B.footR : B.footL; F.getWorldPosition(f0[i]).add(yon(t1, i ? RF : LF, 0, i ? RY : LY)); F.getWorldQuaternion(fq[i]).premultiply(qa.setFromAxisAngle(yon(t2, 0, 1, 0), i ? RP : LP)); } B.hips.getWorldPosition(t1).y += hy; t1.addScaledVector(yon(t2, 1, 0, 0), -.25 * kv * -hy); B.hips.position.copy(B.hips.parent.worldToLocal(t1)); yon(t3, 0, 1, 0); rotW(B.hips, t3, egm * .45); yon(t3, 0, 1, 0); rotW(B.spine001, t3, egm * .75); rotW(B.head, t3, -egm * .7); for (let i = 0; i < 2; i++) { const S = i ? 'R' : 'L', U = B['thigh' + S]; U.getWorldPosition(t4).add(yon(t5, 1, i ? -.18 : .18, .1)); limb(U, B['shin' + S], B['foot' + S], f0[i], t4, 1, fq[i]); } }
+}
+
+// ==== yaralı: iki büklüm, sol el karnında, sağ el destek arar, ayaklar sürünür
+const YE = { pL: [.2, -.9, -.2, -1, 0, 0], pR: [.8, -.25, .3, .3, 0, -.9], cu: [.4, .15], dL: [1, .22, 0], dR: [1, -.2, 0], eL: [.2, .1, .9], kL: [-.1, 1, -.3], eR: [.5, -.35, .9], kR: [-.3, -.8, -.5] };
+const E1 = dz({ ...YE, h: [-.19, 0, .872], g: [36, 0, 0], b: [63, 3, 0], c: [75, 11, 0], n: 58, hd: [27, 0, 0] }), E2 = dz({ h: [-.07, 0, .475], g: [34, 0, 0], b: [64, 2, 0], c: [77, 8, 0], n: 62, hd: [44, 0, 0], dR: [.8, -.12, -1] }, E1), E3 = dz({ h: [-.03, 0, .865], g: [6, 0, 0], b: [20, 0, 0], c: [27, 6, 0], n: 24, hd: [12, 0, 0] }, E1);
+const kN = new V3(), kB = new V3(), kF = new V3(), kE = new V3(), kq = new Q(), kq2 = new Q(), KP = new V3(.028, 1.055, .158);
+// karındaki yaranın dünyadaki yeri ve gövdenin o yerdeki yönleri: kalça ile bel arası
+function karin(B, KN = KP) { B.spine001.getWorldQuaternion(kq).multiply(qa.copy(RQ.spine001).invert()); B.hips.getWorldQuaternion(kq2).multiply(qa.copy(RQ.hips).invert()); kB.copy(KN).sub(RP.spine001).applyQuaternion(kq).add(B.spine001.getWorldPosition(t1)); kE.copy(KN).sub(RP.hips).applyQuaternion(kq2).add(B.hips.getWorldPosition(t1)); kB.lerp(kE, .35); kq.slerp(kq2, .35); kN.set(.10, 0, 1).applyQuaternion(kq).normalize(); return kB; }
+function kanla(e) { const o = e.o, D = o.userData; wound(o, karin(kem(o).B).clone(), 'govde', .20); if (!D.W) return; for (const [x, y, z, r] of [[.80, 1.436, -.055, .105], [-.80, 1.436, -.055, .055], [.085, .80, .075, .085]]) { const k = D.wi++ % 5; D.W[k].set(x, y, z, r * .4); D.K[k].set(0, -9, 0, .01); D.Wt[k] = r; } }
+const hS = new V3(), hD = new V3(), sr = new Float64Array(9);
+function yara(e, dt) {
+  const o = e.o, { B } = kem(o), W = e.G.W, S = e.yr ??= { t: 0, d: 0 }, t = S.t + (e.ph || 0), s = e.spd || 0; if (S.hr === undefined) { S.hr = 1; kanla(e); } if (e.friend || S.t < 1) woundGrow(o, dt * 1.5);
+  const q = 1 - kis(e.yaraK ?? 1, 0, 1), d = kis(e.yaraD || 0, 0, 1), dy = d * d * (3 - 2 * d), kl = yum(0, 1, e.kaldir || 0), dir = S.dO === undefined ? 0 : d - S.dO; S.dO = d; S.kk = ez(S.kk || 0, dir < -1e-4 && d > .16 ? 1 : 0, 6, dt); /* kk: doğrulmaya uğraşıyor */
+  // yalpalama: gövde bir yana kayar, son anda toparlar
+  const pn = Math.floor(t / 2.9), pf = t / 2.9 - pn, tz = yum(0, .44, pf) * (1 - yum(.48, .68, pf)), ty = zar(pn) > .5 ? 1 : -1, tb = (.24 + .16 * q) * (.6 + .6 * zar(pn + 9)) * (1 - dy * .75) * (1 - kl), yal = ((Math.sin(t * 1.25) * .085 + Math.sin(t * .53 + 2) * .07) * (1 + .6 * q)) * (1 - kl * .8) + ty * tz * tb;
+  const ne = Math.sin(t * 4.3) + .35 * Math.sin(t * 8.6 + .6), nK = (.020 + .014 * q) * (1 - .5 * kl), dus = yum(.35, .85, Math.sin(t * .71 + 1) * .6 + Math.sin(t * .31) * .5) * (1 - kl), tit = Math.sin(t * 27) * .004 + Math.sin(t * 19 + 1) * .003;
+  for (let i = 0; i < NV; i++) { let x = E1[i] + (E2[i] - E1[i]) * dy; x += (E3[i] - x) * kl * (1 - .4 * dy); V[i] = x; }
+  const zr = S.kk * (1 - kl); V[6] += (.17 * q + .05 * dus - .10 * zr) * (1 - kl) + ne * nK * .5; V[9] += (.20 * q + .08 * dus - .16 * zr) * (1 - kl) + ne * nK; V[12] += .14 * dus - .10 * zr; V[13] += .42 * dus - .20 * zr + ne * nK * .6; V[14] = Math.sin(t * .6) * .24 * (1 - dus) + yal * .3; V[15] = -yal * .35;
+  V[5] = -yal * .30; V[8] = -yal * .85; V[11] = -yal * 1.15; V[4] = Math.sin(t * .9) * .05 + yal * .35; V[7] += yal * .75; V[10] += yal * .95; V[14] -= yal * .55; V[1] += yal * .62; V[2] += -.055 * q * (1 - dy) - Math.abs(yal) * .14 + ne * .004;
+  // ayaklar dünyada kilitli; gövde uzaklaşınca kısa, sürüyen bir adım atılır
+  hazir(e); const A = S.A ??= [0, 1].map(i => { const p = (i ? B.footR : B.footL).getWorldPosition(new V3()); return { p, a: p.clone(), st: -1, y: e.yaw, y0: e.yaw, e: 0, e0: 0, h: 0 }; }); if (S.px !== undefined && dt > 0) { S.vx = ez(S.vx || 0, kis((oP.x - S.px) / dt, -2, 2), 8, dt); S.vz = ez(S.vz || 0, kis((oP.z - S.pz) / dt, -2, 2), 8, dt); } S.px = oP.x; S.pz = oP.z;
+  const ev = [], hz = Math.hypot(S.vx || 0, S.vz || 0), dk = d > .3 && !(kl > .3) ? 1 : 0, acl = .035 * q + Math.abs(yal) * .1; for (let i = 0; i < 2; i++) { const z = i ? -1 : 1, a = A[i], sr = i ? .34 : .44, m = dk ? (i ? yeri(new V3(), -.41, -.13, 0) : yeri(new V3(), .25, .15, 0)) : yeri(new V3(), -.01 + (i ? .03 : -.03), z * (.115 + acl) + yal * .72, 0), ln = dk ? .1 : .30; m.x += (S.vx || 0) * ln; m.z += (S.vz || 0) * ln; const er = Math.hypot(a.p.x - m.x, a.p.z - m.z); if (er > 1.3) { a.p.copy(m); a.st = -1; a.y = e.yaw; } ev.push({ m, er: er + Math.abs(Math.atan2(Math.sin(a.y - e.yaw), Math.cos(a.y - e.yaw))) * .22 + Math.abs(a.e - (dk && i ? 1 : 0)) * .5, sr }); }
+  const bos = A[0].st < 0 && A[1].st < 0, ib = ev[0].er > ev[1].er ? 0 : 1; if ((bos || (A[1 - ib].st > .62 && A[ib].st < 0)) && ev[ib].er > (dk ? .09 : hz > .1 ? .085 : .15)) { const a = A[ib]; a.st = 0; a.a.copy(a.p); a.y0 = a.y; a.e0 = a.e; a.yh = e.yaw + (ib ? -1 : 1) * (.16 + .16 * zar(pn + ib)); a.k = dk && ib ? 1 : 0; }
+  for (let i = 0; i < 2; i++) { const a = A[i], k = i ? 21 : 16; let hv = 0, pt = 0; if (a.st >= 0) { a.st += dt / (dk ? .30 : ev[i].sr); const u = Math.min(1, a.st), m = yum(0, 1, u); a.p.lerpVectors(a.a, ev[i].m, m); a.y = a.y0 + (a.yh - a.y0) * m; a.e = a.e0 + (a.k - a.e0) * m; hv = Math.sin(u * PI) * (i ? .040 : .016) + Math.abs(a.k - a.e0) * Math.sin(u * PI) * .04; pt = Math.sin(u * PI) * (i ? .16 : .30) * (1 - u * .6); if (u >= 1) a.st = -1; } const x = a.p.x - oP.x, z = a.p.z - oP.z; V[k] = x * sY + z * cY; V[k + 1] = x * cY - z * sY; V[k + 2] = .104 + hv + .012 * a.e + pt * .10; V[k + 3] = pt + 1.22 * a.e; V[k + 4] = Math.atan2(Math.sin(a.y - e.yaw), Math.cos(a.y - e.yaw)); V[59 + i] = pt * .7 + 1.1 * a.e; }
+  V[0] += ((V[16] + V[21]) * .5) * .4 * (1 - dy); V[1] += ((V[17] + V[22]) * .5) * .35; for (let i = 0; i < 2; i++) { const k = i ? 21 : 16; if (A[i].st >= 0) continue; const h = Math.hypot(V[k] - V[0], V[k + 1] - V[1] - (i ? -.089 : .089)); V[2] = Math.min(V[2], V[k + 2] + Math.sqrt(Math.max(.03, .668 - h * h))); } if (A[1].e > .5 && d > .6) V[2] = Math.max(V[2], .455);
+  // yatarken vurulduysa yerden doğrulur
+  let w = S.yt ? 1 : yum(0, .22, S.t); if (e.yatK > 0) { S.yt = 1; e.yatK = Math.max(0, e.yatK - dt / .75); ara(YK, Math.min(1, e.yatK), V2); const m = yum(0, .6, e.yatK); for (let i = 0; i < NV; i++) V[i] += (V2[i] - V[i]) * m; }
+  kur(e, V, w, 0, 0);
+  // sol el yarada
+  const kp = karin(B), nf = Math.abs(ne) * .004, F = t2.set(-.93, -.20 + .1 * kl, .10).applyQuaternion(kq).normalize(), A2 = t3.set(.12, .05, -1).applyQuaternion(kq), Lq = elQ('L', F, A2), Lp = new V3().copy(kp).addScaledVector(kN, .040 + nf).addScaledVector(F, -.082); t4.set(1, -.55, -.35).applyQuaternion(kq).add(B.upper_armL.getWorldPosition(t5)); limb(B.upper_armL, B.forearmL, B.handL, Lp, t4, w, Lq); parmak(o, 'L', .34 + .05 * ne, .05);
+  // sağ el: duvar varsa ona, yoksa boşluğa; arada dizine; çökünce yere
+  const sh = B.upper_armR.getWorldPosition(hS); hazir(e); if ((S.wT = (S.wT || 0) - dt) <= 0) { S.wT = .16; if (S.wl) { const l = S.wl.p.distanceTo(sh), f = (S.wl.p.x - sh.x) * sY + (S.wl.p.z - sh.z) * cY; if (l > .66 || f < -.22 || l < .16) S.wl = null; } if (!S.wl) { let b = null; for (const [f, z] of [[.9, -.45], [.45, -.9], [1, 0], [0, -1]]) { yon(hD, f, z, -.12).normalize(); const r = W.ray(sh.clone(), hD, .60); if (r && r.n && Math.abs(r.n.y) < .5 && (!b || r.t < b.t)) b = r; } if (b) S.wl = { p: b.p.clone(), n: b.n.clone() }; } }
+  const wK = S.wK = ez(S.wK || 0, S.wl && kl < .5 ? 1 : 0, 9, dt), dzK = S.dzK = ez(S.dzK || 0, Math.max(S.kk, (t0 => yum(0, .08, t0) * (1 - yum(.24, .33, t0)))((t / 6.3 + .35) % 1)) * (d < .55 ? 1 : 0) * (1 - wK) * (1 - kl), 6, dt), yK = yum(.45, .85, d) * (1 - wK) * (1 - kl) * (1 - S.kk * .5);
+  sr[0] = V[0] + .66 + Math.sin(t * .9) * .11 + Math.sin(t * 2.1) * .03; sr[1] = -.33 + Math.sin(t * 1.3 + 1) * .10 + yal * .5; sr[2] = .97 + Math.sin(t * 1.7) * .09 - .16 * q; sr[3] = .85; sr[4] = -.22 + Math.sin(t * .8) * .25; sr[5] = .22 + Math.sin(t * 1.7 + .5) * .25; sr[6] = .35; sr[7] = .12; sr[8] = -.9;
+  const kat = (w, a, b, c, f, g, h, i, j, k) => { if (w < .002) return; const n = [a, b, c, f, g, h, i, j, k]; for (let m = 0; m < 9; m++) sr[m] += (n[m] - sr[m]) * w; }, yrl = v => { const x = v.x - oP.x, z = v.z - oP.z; return [x * sY + z * cY, x * cY - z * sY, v.y - oP.y]; };
+  if (dzK > .002) { B.thighR.getWorldPosition(t1); B.shinR.getWorldPosition(t2); t1.lerp(t2, .80); const [a, b, c] = yrl(t1); kat(dzK, a + .035, b - .01, c + .105, .62, .30, -.55, -.35, 0, -.85); } kat(yK, .43 + V[1] * .2, -.21 + yal * .3, .055, .9, -.25, 0, 0, 0, -1); kat(kl, .46, -.24, 1.12 - .35 * dy, .8, .05, .5, .2, .3, -.8);
+  if (wK > .002 && S.wl) S.wm = S.wl; if (wK > .002 && S.wm) { const [a, b, c] = yrl(t1.copy(S.wm.p).addScaledVector(S.wm.n, .028)), n = S.wm.n; kat(wK, a, b, c - .085 + Math.sin(t * 1.1) * .012, .22, 0, 1, -(n.x * sY + n.z * cY), -(n.x * cY - n.z * sY), 0); }
+  const R = S.R ??= Float64Array.from(sr); for (let i = 0; i < 9; i++) R[i] = ez(R[i], sr[i], i < 3 ? 11 : 8, dt); t1.set(oP.x + sY * R[0] + cY * R[1], oP.y + R[2] + tit, oP.z + cY * R[0] - sY * R[1]); const Rq = elQ('R', yon(t2, R[3], R[4], R[5]), yon(t3, R[6], R[7], R[8])); B.upper_armR.getWorldPosition(t4).add(yon(t5, -.3, -.8, -.55)); limb(B.upper_armR, B.forearmR, B.handR, t1, t4, w, Rq); parmak(o, 'R', kar(.26 + .16 * Math.sin(t * 1.9), .10, Math.max(wK, yK)) + dzK * .35, .10);
+  if (e.ja > .01) rotW(B.spine001, yon(t1, 0, 1, 0), e.ja * .2); (e.hV ??= new Float64Array(NV)).set(V); e.hW = 1;
+}
+POZ.yara = yara;
+
+// ==== bıçak: sağ el belde hazır, sol el önde korur; vururken gövde döner, bıçak omuzdan çapraz iner
+const BK = [[0, [-.23, 1.09, .27, -.30, .30, -.35, -.10, 0]], [.20, [-.33, 1.47, .06, -.75, .10, -.9, -.50, .7]], [.38, [-.06, 1.33, .56, .05, .55, -.6, .22, .8]], [.54, [.20, 1.04, .42, .35, 1.15, -.2, .52, .5]], [.72, [.12, 1.02, .34, .10, .90, -.3, .30, .2]], [1, [-.23, 1.09, .27, -.30, .30, -.35, -.10, 0]]], bv = new Float64Array(8);
+function bicak(e, dt, s, aim) {
+  const o = e.o, g = e.gun, h = g.userData.hold, { B } = kem(o), T0 = performance.now() * .001 + e.ph; if (e.trig >= 1) e.bkT = 1; yay(e, dt, aim); if (e.bkT > 0) e.bkT = Math.max(0, e.bkT - dt / .62); ara(BK, e.bkT > 0 ? 1 - e.bkT : 0, bv);
+  const w = (e.gw || 0) * (e.bkT > 0 ? .3 : 1), r = e.rw || 0, f = (e.gf || 0) * PI * 2, sl = Math.sin(f) * w * (.05 + .13 * r), nf = Math.sin(T0 * 1.6) * .005; hazir(e); rotW(B.spine001, UP, bv[6]); rotW(B.neck, UP, -bv[6] * .5); rotW(B.head, UP, -bv[6] * .45);
+  const c = o.worldToLocal(B.spine003.getWorldPosition(t1)).sub(h.c0), cx = c.x, cy = c.y, cz = c.z; g.position.set(bv[0] + cx * .8, bv[1] + cy + nf + .06 * r * w + Math.abs(sl) * .25, bv[2] + cz * .8 - sl); g.rotation.order = 'YXZ'; g.rotation.set(bv[3] - (e.aimP || 0) * .6 - .3 * r * w, bv[4], bv[5]); g.updateMatrixWorld(true);
+  const pr = yeri(new V3(), -.35, -.62, .92 + cy).setY(oP.y + .92 + cy), pl = yeri(new V3(), -.1, .62, .85 + cy).setY(oP.y + .85 + cy), k = bv[7], gr = Math.max(0, 1 - .75 * w * r - k * .6), p = o.localToWorld(new V3(.17 + .05 * k + cx * .8, 1.02 + .27 * gr + cy - nf + Math.abs(sl) * .2, .20 + .15 * gr - .10 * k + cz * .8 + sl));
+  hands(o, g, pr, pl, { p, q: elQ('L', yon(t4, .55, -.25, .35 + .65 * gr), yon(t5, .25, -.8, -.35)), curl: .32 + .3 * r * w, thumb: false }, .9);
+}
+// ---- her karenin sonu: silahı tutuşun yerine çağrılır; alanlar boşken eski tutuşun aynısı
+export function son(e, dt, s, aim) {
+  if (e.yat || e.yatK > 0) return yat(e, dt, s, aim); let h = 0; if (e.hW > 0) { e.hW = Math.max(0, e.hW - dt / .6); h = yum(0, 1, e.hW); if (h > .001) kur(e, e.hV, h, 0, 0); } if (e.hav != null || e.inZ > 0) hava(e, dt); if (e.civ) return; if (e.kind === 'knife' && !(e.reload > 0) && !(e.thT > 0) && !(e.sv || e.svK > .02)) bicak(e, dt, s, aim); else e.hold(dt, s, aim);
+  if (h > .01) { const { B } = kem(e.o), kp = karin(B), F = t2.set(-.93, -.2, .1).applyQuaternion(kq).normalize(); t1.copy(kp).addScaledVector(kN, .04).addScaledVector(F, -.082); t4.set(1, -.55, -.35).applyQuaternion(kq).add(B.upper_armL.getWorldPosition(t5)); limb(B.upper_armL, B.forearmL, B.handL, t1.clone(), t4, h, elQ('L', F.clone(), t3.set(.12, .05, -1).applyQuaternion(kq))); }
+}
+// uzaktaki kişinin kemikleri iki ya da üç karede bir hesaplanır (yakınlaştırınca yine her kare)
+export function seyrek(e) { const u = e.o.userData.body?.uzk; if (!(u > (e.G?.M.length > 14 ? 15 : 26)) || !e.vis || e.fallT > 0) { e.atN = 0; return false; } const n = u > 60 ? 3 : 2; /* kalabalıkta uzaktakiler sırayla canlanır */ e.atN = (e.atN || (Math.random() * n | 0)) + 1; return e.atN % n !== 0; }
+
+// ==== ilk şahıs: yaralının elleri. Sol el karnına bastırır, sağ el titreyerek öne uzanır; ikisi de kanlı
+const FLIP = new Q().setFromAxisAngle(UP, PI), GOZ = new V3(0, 1.585, .03), b1 = new V3(), b2 = new V3(), b3 = new V3(), b4 = new V3(); let bay0 = null;
+export function kanEl(o, on, mat) { const a = o.userData; if (!!a.kan === !!on) return; a.kan = on; o.traverse(q => { if (!q.isSkinnedMesh) return; if (on) { q.userData.tmz ??= q.material; q.material = q.userData.kn ??= mat(); } else if (q.userData.tmz) q.material = q.userData.tmz; }); }
+export function bayEl(o, cam, P, W, dt, t, mat) {
+  const Y = P.bay.y || {}, d = yum(0, 1, Y.d || 0), S = bay0?.b === P.bay ? bay0 : bay0 = { b: P.bay, k: 0, w: 0, f: 0 }, C = (r, x, y, z) => r.set(x, y, z).applyQuaternion(cam.quaternion).add(cam.position), Dn = (r, x, y, z) => r.set(x, y, z).applyQuaternion(cam.quaternion), t0 = Y.t || t; S.k = Math.min(1, S.k + dt / .7); S.f += dt * kis(P.speed, 0, 1) * 5.2; kanEl(o, true, mat); poseRestore(o, true); o.visible = true; o.quaternion.copy(cam.quaternion).multiply(FLIP); o.position.copy(cam.position).sub(b1.copy(GOZ).applyQuaternion(o.quaternion)); o.updateMatrixWorld(true);
+  const gir = yum(0, 1, S.k), ne = Math.sin(t0 * 2.5), tt = Math.sin(t * 31) * .0022 + Math.sin(t * 23 + 1) * .0018, ad = Math.sin(S.f), wr = W.ray(b1.copy(cam.position), Dn(b2, .22, -.05, -1).normalize(), .95); S.w = ez(S.w, wr && d < .6 ? 1 : 0, 7, dt); if (wr) S.t = wr.t; const w = S.w * (1 - d), kz = d;
+  const Lp = C(new V3(), -.165 + ad * .006, -.196 - .30 * (1 - gir) + ne * .007 - .012 * d, -.335 + .02 * d), Lq = elQ('L', Dn(b1, .90, .10, -.22), Dn(b2, .16, -.22, 1)); reach(o, 0, Lp); armIK(o, 'L', Lp, C(b3, -.75, -.75, .05), 1, Lq); parmak(o, 'L', .42 + .05 * ne, .03);
+  const ux = .165 + Math.sin(t0 * .9) * .045 + ad * .012, uy = -.155 + Math.sin(t0 * 1.7) * .030 - .35 * (1 - gir), uz = -.50 - Math.sin(t0 * 1.3) * .045, Rp = C(new V3(), ux, uy, uz); if (w > .01) Rp.lerp(C(b1, .20, -.12, -Math.min(.60, (S.t ?? .9) * .97 - .035)), w); if (kz > .01) Rp.lerp(C(b1, .19, -.265, -.44), kz); Rp.x += tt; Rp.y += tt * .8;
+  Dn(b1, -.10 + Math.sin(t0 * .8) * .16, .42 + Math.sin(t0 * 1.1) * .16, -.9).lerp(Dn(b3, -.05, 1, -.25), w).lerp(Dn(b4, -.15, .15, -1), kz); Dn(b2, -.10, -.85, -.45).lerp(Dn(b3, 0, -.2, -1), w).lerp(Dn(b4, 0, -1, -.1), kz); reach(o, 1, Rp); armIK(o, 'R', Rp, C(b3, .8, -.7, .1), 1, elQ('R', b1, b2)); parmak(o, 'R', kar(.24 + .14 * Math.sin(t0 * 1.9), .08, Math.max(w, kz)), .11);
+}
+// yatarken ve zıplarken silahın ek yeri: nişanda (A=1) tümü sıfırdır, nişan noktası kaymaz
+const yO = new V3(), yQ = new Q(), yU = new T.Euler(0, 0, 0, 'YXZ');
+export function silahYer(P, dt, t, A, q) {
+  const N = 1 - A, k = P.yatK || 0, m = k > 0 && k < 1 ? Math.sin(k * PI) : 0, b = P.bob * 2.6, s = (P.srA = ez(P.srA || 0, k > .95 && P.speed > .15 ? 1 : 0, 7, dt)) * N; P.hvA = ez(P.hvA || 0, P.hav != null ? kis(P.havV * .016, -.055, .045) : P.inT > 0 ? -.05 : 0, P.hav != null ? 9 : 14, dt); const h = P.hvA * N; if (!m && s < .001 && Math.abs(h) < 1e-4) return yO.set(0, 0, 0);
+  yO.set((Math.sin(b) * .022 + .012) * s - .02 * m * N, -.12 * m * N - (.030 + .010 * Math.cos(b * 2)) * s + (P.hav != null ? -h : h), .03 * m * N + Math.cos(b) * .030 * s); q.multiply(yQ.setFromEuler(yU.set(-.22 * m * N - .05 * s - h * 1.3, (.10 * m + .16 * s) * N + Math.sin(b) * .04 * s, .30 * m * N + .26 * s + Math.sin(b) * .06 * s))); return yO;
+}
+// yere inerken sol el yere uzanır; sürünürken dirsekle birlikte ileri geri gider
+export function yerEl(H, C, P, cam) {
+  const k = P.yatK || 0, s = P.srA || 0, m = k > 0 && k < 1 ? yum(.12, .4, k) * (1 - yum(.82, 1, k)) : 0, w = Math.max(m, s) * (1 - P.ads); if (w < .004 || !H || P.rl || P.heal > 0) return H; const b = P.bob * 2.6, c = m > s ? 0 : 1, p = C(-.205 + .02 * c, -.285 + .08 * c + Math.max(0, Math.sin(b)) * .03 * c, -.44 + .035 * c - Math.cos(b) * .085 * c), q = elQ('L', b1.set(.22, .10, -1).applyQuaternion(cam.quaternion), b2.set(.12, -1, -.1).applyQuaternion(cam.quaternion)); return { p: H.p.clone().lerp(p, w), q: H.q.clone().slerp(q, w), curl: (H.curl || 0) * (1 - w) + .1 * w, thumb: w < .4 && H.thumb, fit: (H.fit || 0) * (1 - w) };
+}

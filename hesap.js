@@ -1,94 +1,76 @@
-// Son Kayıt hesapları: isteğe bağlı kullanıcı adı ve parola, arkadaş listesi. Hesapsız oyuncu bunların hiçbirine dokunmaz.
-// Parola düz yazı olarak hiçbir yerde tutulmaz ve yazdırılmaz: her hesaba ayrı tuzla, yavaş scrypt özeti saklanır.
-// Kayıtların kalıcı bir yeri olmalıdır. İki seçenek var:
-//   KV_URL ve KV_TOKEN: Redis uyumlu, REST ile çalışan bir veritabanı (örneğin Upstash).
-//   HESAP_DOSYASI: diski silinmeyen bir bilgisayarda dosya yolu.
-// İkisi de yoksa hesaplar kapalı kalır: sunucu yeniden başlayınca silinecek hesap açılmaz, oyun hesapsız sürer.
-import { scrypt, randomBytes, timingSafeEqual, createHash } from 'node:crypto';
-import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
-
-const N = 32768, R = 8, P = 1, UZUN = 32, ES = 2; // scrypt gücü (her deneme 32 MB bellek), aynı anda en çok iki hesaplama
-const OTURUM = 60 * 864e5, EN_OTURUM = 8, EN_ARK = 100, EN_ISTEK = 50, CEYREK = 15 * 60e3;
-
-// ---- saklama
-function dosyaDepo(yol) {
-  let m = null, is = Promise.resolve(); const yukle = async () => { if (m) return m; try { m = new Map(Object.entries(JSON.parse(await readFile(yol, 'utf8')))); } catch (e) { if (e?.code !== 'ENOENT') throw e; m = new Map(); } return m; };
-  // önce yan dosyaya yazılır, sonra yerine geçer: yarıda kesilirse eski kayıt durur
-  const yaz = () => is = is.catch(() => { }).then(async () => { const i = Math.max(yol.lastIndexOf('/'), yol.lastIndexOf('\\')); if (i > 0) await mkdir(yol.slice(0, i), { recursive: true }); await writeFile(yol + '.yeni', JSON.stringify(Object.fromEntries(m)), { mode: 0o600 }); await rename(yol + '.yeni', yol); });
-  return { oku: async k => (await yukle()).get(k) ?? null, yaz: async (k, v, yeni) => { await yukle(); if (yeni && m.has(k)) return false; const e = m.get(k); m.set(k, v); try { await yaz(); } catch (x) { e === undefined ? m.delete(k) : m.set(k, e); throw x; } return true; }, sil: async k => { await yukle(); m.delete(k); await yaz(); } };
+// Hesap ekranı, arkadaş listesi ve bekleme alanındaki yazışma. Hepsi isteğe bağlıdır: hesapsız oyuncu eskisi gibi girer.
+// Parola yalnız sunucuya gönderilir, burada saklanmaz; cihazda sadece oturum anahtarı durur.
+// Sunucuda hesaplar kapalıysa ya da sunucu eskiyse bu bölümün hiçbir düğmesi görünmez.
+import { N, readCode } from './net.js';
+const $ = id => document.getElementById(id), YERI = 'sonkayit-hesap';
+const el = (t, c, y) => { const e = document.createElement(t); if (c) e.className = c; if (y !== undefined) e.textContent = y; return e; };
+export const H = { acik: 0, ad: '', tok: '', d: null };
+let X, S, zT = 0, yT = 0; const yz = [], sus = new Set(); let gorulmemis = 0;
+try { const k = JSON.parse(localStorage.getItem(YERI) || 'null'); if (typeof k?.tok === 'string' && typeof k.ad === 'string') { H.tok = k.tok; H.ad = k.ad.slice(0, 12); } } catch { }
+const sakla = () => { try { H.tok ? localStorage.setItem(YERI, JSON.stringify({ tok: H.tok, ad: H.ad })) : localStorage.removeItem(YERI); } catch { } };
+const adres = () => String(window.SONKAYIT_SERVER || '').replace(/^ws/, 'http').replace(/\/$/, '');
+async function sor(is, m = {}) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 70000); try {
+    const r = await fetch(`${adres()}/hesap/${is}`, { method: 'POST', cache: 'no-store', signal: c.signal, headers: { 'content-type': 'application/json', ...(H.tok ? { authorization: 'Bearer ' + H.tok } : {}) }, body: JSON.stringify(m) }), d = await r.json();
+    if (r.ok) return d; if (d.kod === 'oturum') unut(); throw Object.assign(new Error(typeof d.hata === 'string' ? d.hata.slice(0, 160) : 'Olmadı, yeniden dene.'), { kod: d.kod, bizden: 1 });
+  } catch (e) { throw e.bizden ? e : new Error('Sunucuya ulaşılamıyor, biraz sonra yeniden dene.'); } finally { clearTimeout(t); }
 }
-function kvDepo(url, tok) {
-  const c = async a => { const r = await fetch(url, { method: 'POST', headers: { authorization: `Bearer ${tok}`, 'content-type': 'application/json' }, body: JSON.stringify(a), signal: AbortSignal.timeout(8000) }), d = await r.json(); if (!r.ok || d.error) throw new Error('kayıt yeri ' + r.status); return d.result; };
-  return { oku: async k => { const v = await c(['GET', 'sk:' + k]); return v === null ? null : JSON.parse(v); }, yaz: async (k, v, yeni) => (await c(['SET', 'sk:' + k, JSON.stringify(v), ...(yeni ? ['NX'] : [])])) === 'OK', sil: k => c(['DEL', 'sk:' + k]) };
+const unut = () => { H.tok = H.ad = ''; H.d = null; sakla(); ciz(); }; let nrd = 'oda', izAc = 0;
+const mesaj = (t, iyi) => { $('hsM').textContent = t || ''; $('hsM').classList.toggle('iyi', !!iyi); };
+
+// hesaplar bu sunucuda açık mı; açıksa listeyi de tazele
+export async function yokla() { try { const d = await sor('durum'); H.acik = d.acik === 1 ? 1 : 0; } catch { H.acik = 0; } ciz(); if (H.acik && H.tok) await tazele(); }
+let taz = 0; export async function tazele() { if (taz || !H.tok) return; taz = 1; try { liste(await sor('ben')); } catch { } finally { taz = 0; } }
+const liste = d => { if (!Array.isArray(d?.ark)) return; H.d = d; ciz(); };
+setInterval(() => { if (!H.acik || !H.tok || document.hidden || !(gorunur('oda') || gorunur('hsp') || gorunur('lob') || gorunur('menu'))) return; if (performance.now() - zT > 9000) { zT = performance.now(); tazele(); } }, 1000);
+const gorunur = id => !$(id).hidden;
+
+async function yap(f) { if (S) return; S = 1; mesaj('Bekle…'); for (const b of $('hsp').querySelectorAll('button')) b.disabled = true; try { await f(); } catch (e) { mesaj(e.message); } finally { S = 0; for (const b of $('hsp').querySelectorAll('button')) b.disabled = false; } }
+const gir = is => yap(async () => { const ad = $('hsA').value.trim(), parola = $('hsP').value; if (!ad || !parola) return mesaj('Adını ve parolanı yaz.'); const d = await sor(is, { ad, parola }); $('hsP').value = ''; H.tok = d.tok; H.ad = d.ad; sakla(); mesaj(is === 'kaydol' ? `Hoş geldin ${d.ad}. Hesabın açıldı.` : `Hoş geldin ${d.ad}.`, 1); ciz(); await tazele(); });
+const ark = (is, ad) => yap(async () => { liste(await sor('arkadas', { is, ad })); mesaj({ ekle: 'İstek gönderildi.', kabul: 'Artık arkadaşsınız.', ret: '', sil: 'Arkadaş listenden çıkarıldı.' }[is], 1); });
+// bekleme alanındaki ad düğmesinden
+export async function ekle(ad) { try { liste(await sor('arkadas', { is: 'ekle', ad })); return H.d.ark.some(a => a.ad === ad) ? `${ad} artık arkadaşın` : `${ad} oyuncusuna arkadaşlık isteği gitti`; } catch (e) { return e.message; } }
+export const eklenir = ad => !!(H.acik && H.tok && H.d && ad !== H.ad && !H.d.ark.some(a => a.ad === ad) && !H.d.gid.includes(ad));
+
+export const DUR = { acik: 'çevrim içi', kapali: 'çevrim dışı', odada: 'bekleme alanında', oyunda: 'savaşta' };
+function ciz() {
+  const v = !!H.tok, d = H.d, g = d?.gel.length || 0; $('odH').hidden = !H.acik; $('odH').textContent = !v ? 'Hesap ya da arkadaşlar' : `Arkadaşlar${g ? `, ${g} yeni istek` : d ? `, ${d.ark.filter(a => a.d !== 'kapali').length} kişi burada` : ''}`; $('odN').readOnly = v; if (v) $('odN').value = H.ad;
+  $('hsF').hidden = v; $('hsV').hidden = !v; $('hsB').textContent = v ? H.ad : 'Hesap'; $('hsZ').hidden = v; sohbet(); H.on?.();
+  if (!v || !d) { $('hsL').textContent = ''; return; } const k = $('hsL'); k.textContent = '';
+  for (const a of d.gel) { const r = el('div', 'ar'); r.append(el('b', '', a), el('small', '', 'arkadaş olmak istiyor')); const e = el('button', 'op', 'Kabul et'), x = el('button', 'op', 'Reddet'); e.onclick = () => ark('kabul', a); x.onclick = () => ark('ret', a); r.append(e, x); k.append(r); }
+  const sr = { odada: 0, oyunda: 1, acik: 2, kapali: 3 }; for (const a of d.ark.slice().sort((x, y) => (sr[x.d] ?? 3) - (sr[y.d] ?? 3) || x.ad.localeCompare(y.ad, 'tr'))) { const r = el('div', 'ar' + (a.d === 'kapali' ? ' yk' : '')); r.append(el('b', '', a.ad), el('small', '', DUR[a.d] || DUR.kapali)); if (a.gir && a.oda && readCode(a.oda)) { const e = el('button', 'op', 'Yanına git'); e.onclick = () => git(a); r.append(e); } const x = el('button', 'bk', 'Çıkar'); x.onclick = () => { if (x.dataset.s) return ark('sil', a.ad); x.dataset.s = 1; x.textContent = 'Emin misin?'; setTimeout(() => { delete x.dataset.s; x.textContent = 'Çıkar'; }, 3000); }; r.append(x); k.append(r); }
+  for (const a of d.gid) { const r = el('div', 'ar yk'); r.append(el('b', '', a), el('small', '', 'yanıt bekleniyor')); const x = el('button', 'bk', 'Geri al'); x.onclick = () => ark('ret', a); r.append(x); k.append(r); }
+  if (!k.firstChild) k.append(el('p', 'sub', 'Henüz arkadaşın yok. Arkadaşının hesap adını yazıp istek gönder.'));
 }
+export function git(a) { X.oda(); X.yan(a.sif ? { kod: a.oda, ad: a.ad } : null); if (a.sif) { $('odI').value = a.oda; $('odM').textContent = `${a.ad} şifreli bir odada. Şifreyi “Şifre” kutusuna yazıp Katıl’a bas.`; $('odS').focus(); } else X.gir(a.oda, a.ad); }
 
-// ---- parola
-let calisan = 0; const bekleyen = [];
-const ozet = (parola, tuz, n = N, r = R, p = P) => new Promise((ok, no) => { const is = () => { calisan++; scrypt(parola.normalize('NFKC'), tuz, UZUN, { N: n, r, p, maxmem: 256 * n * r }, (e, k) => { calisan--; bekleyen.shift()?.(); e ? no(e) : ok(k); }); }; if (calisan < ES) is(); else if (bekleyen.length < 40) bekleyen.push(is); else no(Object.assign(new Error('dolu'), { kod: 'mesgul' })); });
-export const parolaYap = async s => { const t = randomBytes(16); return `scrypt$${N}$${R}$${P}$${t.toString('base64')}$${(await ozet(s, t)).toString('base64')}`; };
-export const parolaBak = async (s, kayit) => { const [, n, r, p, t, h] = kayit.split('$'), a = await ozet(s, Buffer.from(t, 'base64'), +n, +r, +p), b = Buffer.from(h, 'base64'); return a.length === b.length && timingSafeEqual(a, b); };
-const sha = s => createHash('sha256').update(s).digest('base64');
+// ---- bekleme alanında yazışma
+export function sohbet() {
+  const ac = H.acik && N.pvp; $('shB').hidden = !ac; $('shD').hidden = !ac; if (!ac) return; $('shF').hidden = !H.tok; $('shU').hidden = !!H.tok; const k = $('shL'); k.textContent = '';
+  satirlar(k);
+  if (!k.firstChild) k.append(el('p', 'sub', 'Odadakilerle buradan yazışabilirsin.')); k.scrollTop = 1e6; const kapali = getComputedStyle($('shB')).display === 'none' || $('lob').hidden; if (!kapali) gorulmemis = 0; $('shD').textContent = $('usY').textContent = gorulmemis ? `Yazış (${gorulmemis})` : 'Yazış';
+}
+// yazılanlar: ada iki kez basınca o oyuncu gizlenir
+function satirlar(k) {
+  for (const m of yz) if (!sus.has(m.ad)) { const r = el('p', m.ben ? 'bn' : ''), a = el('b', '', m.ad); if (!m.ben) { a.title = 'Bu oyuncunun yazdıklarını gizle'; a.onclick = () => { if (a.dataset.s) { sus.add(m.ad); sohbet(); izYaz(); return; } a.dataset.s = 1; a.textContent = `${m.ad} gizlensin mi?`; setTimeout(() => { delete a.dataset.s; a.textContent = m.ad; }, 3000); }; } r.append(a, ' ' + m.t); k.append(r); }
+}
+// elenince rakipleri izlerken: yalnız elenenler yazar ve okur (kuralı sunucu uygular)
+export function izYaz(ac) {
+  if (ac !== undefined) izAc = ac ? 1 : 0; const v = H.acik && N.pvp && !$('izl').hidden; $('izW').hidden = !v; $('izC').hidden = !(v && izAc); if (!v) return; if (izAc) izN = 0; $('izW').textContent = izAc ? 'Yazışmayı kapat' : izN ? `Yazış (${izN})` : 'Yazış'; if (!izAc) return;
+  $('izF').hidden = !H.tok; $('izU').hidden = !!H.tok; const k = $('izL'); k.textContent = ''; satirlar(k); if (!k.firstChild) k.append(el('p', 'sub', 'Burada yazdıklarını yalnız elenenler görür.')); k.scrollTop = 1e6;
+}
+let izN = 0; export const izYazacik = () => !$('izC').hidden;
+export const sohbetSil = () => { yz.length = 0; gorulmemis = 0; sus.clear(); $('shB').classList.remove('ac'); };
+function yolla(i) { const t = $(i).value.trim(); if (!t) return; N.sunucu({ type: 'yaz', t: t.slice(0, 140) }); $(i).value = ''; }
 
-// ---- deneme sınırı: [adet, sıfırlanma zamanı]
-const sayac = new Map(); const dolu = (k, en) => { const s = sayac.get(k); return !!s && s[1] > Date.now() && s[0] >= en; }, say = (k, sure) => { const n = Date.now(); let s = sayac.get(k); if (!s || s[1] <= n) sayac.set(k, s = [0, n + sure]); s[0]++; };
-setInterval(() => { const n = Date.now(); for (const [k, s] of sayac) if (s[1] <= n) sayac.delete(k); }, 60e3).unref?.();
-
-export const adAnahtar = s => String(s).normalize('NFC').toLocaleLowerCase('tr').replace(/ı/g, 'i');
-const AD = /^[\p{L}\p{N}._-]{3,12}$/u;
-
-export const kvAc = env => env.KV_URL && env.KV_TOKEN ? kvDepo(env.KV_URL, env.KV_TOKEN) : null;
-export function hesapKur({ env = process.env, durum = () => null, bitti = () => { } } = {}) {
-  const D = env.KV_URL && env.KV_TOKEN ? kvDepo(env.KV_URL, env.KV_TOKEN) : env.HESAP_DOSYASI ? dosyaDepo(env.HESAP_DOSYASI) : null;
-  // tek sunucu çalışır: okunan hesap bellekte durur, her değişiklik hemen kalıcı yere yazılır. Aynı hesabın işleri sıraya girer
-  const bel = new Map(), sira = new Map(), sirada = (k, f) => { const p = (sira.get(k) || Promise.resolve()).catch(() => { }).then(f); sira.set(k, p); p.catch(() => { }).finally(() => { if (sira.get(k) === p) sira.delete(k); }); return p; };
-  const al = async k => { if (bel.has(k)) return bel.get(k); const h = await D.oku('h:' + k); if (h) { if (bel.size > 5000) bel.delete(bel.keys().next().value); bel.set(k, h); } return h; };
-  const degis = (k, f) => sirada(k, async () => { const h = await al(k); if (!h) return null; const y = structuredClone(h); if (f(y) === false) return h; await D.yaz('h:' + k, y); bel.set(k, y); return y; });
-  const oturumAc = async k => { const t = randomBytes(32).toString('base64url'); await degis(k, h => { const n = Date.now(); h.ot = (h.ot || []).filter(o => o[1] > n).slice(1 - EN_OTURUM); h.ot.push([sha(t), n + OTURUM]); }); return `${Buffer.from(k).toString('base64url')}.${t}`; };
-  const kim = async tok => { if (!D || typeof tok !== 'string' || tok.length > 200) return null; const [a, t] = tok.split('.'); if (!a || !t) return null; const k = Buffer.from(a, 'base64url').toString(), h = await al(k); if (!h) return null; const s = sha(t), n = Date.now(); return (h.ot || []).some(o => o[0] === s && o[1] > n) ? { k, ad: h.ad, h, s } : null; };
-  const hata = (kod, yazi, st = 400) => ({ st, d: { hata: yazi, kod } }), tamam = d => ({ st: 200, d }), BOS = parolaYap(randomBytes(12).toString('hex')); // olmayan adda da aynı süre harcanır
-  const sonGor = new Map();
-  const ozetim = async h => ({ ad: h.ad, ark: await Promise.all((h.ark || []).map(async k => { const a = await al(k); return { ad: a?.ad || k, ...(durum(k) || { d: Date.now() - (sonGor.get(k) || 0) < 25e3 ? 'acik' : 'kapali' }) }; })), gel: await Promise.all((h.gel || []).map(async k => (await al(k))?.ad || k)), gid: await Promise.all((h.gid || []).map(async k => (await al(k))?.ad || k)) });
-
-  const ISLER = {
-    async kaydol(m, ip) {
-      const ad = String(m.ad || '').trim(), s = m.parola; if (!AD.test(ad)) return hata('ad', 'Ad 3 ile 12 karakter olmalı; harf, rakam, nokta, çizgi kullanabilirsin.'); if (typeof s !== 'string' || s.length < 8 || s.length > 72) return hata('parola', 'Parola en az 8 karakter olmalı.'); const k = adAnahtar(ad); if (adAnahtar(s) === k) return hata('parola', 'Parola adınla aynı olamaz.');
-      if (dolu('kay' + ip, 5)) return hata('sinir', 'Bu bağlantıdan çok hesap açıldı. Bir saat sonra yeniden dene.', 429); if (await al(k)) return hata('var', 'Bu ad alınmış.', 409); say('kay' + ip, 36e5);
-      const h = { ad, p: await parolaYap(s), t: Date.now(), ot: [], ark: [], gel: [], gid: [] }; if (!await sirada(k, () => D.yaz('h:' + k, h, true))) return hata('var', 'Bu ad alınmış.', 409); bel.set(k, h); return tamam({ tok: await oturumAc(k), ad });
-    },
-    async gir(m, ip) {
-      const k = adAnahtar(String(m.ad || '').trim().slice(0, 20)), s = typeof m.parola === 'string' ? m.parola.slice(0, 72) : ''; if (dolu('ip' + ip, 30) || dolu('ad' + k, 20) || dolu('ia' + ip + k, 6)) return hata('sinir', 'Çok fazla yanlış deneme. 15 dakika sonra yeniden dene.', 429);
-      // sınır, özet hesaplanmadan önce sayılır: aynı anda yollanan denemeler de sayılır
-      for (const x of ['ip' + ip, 'ad' + k, 'ia' + ip + k]) say(x, CEYREK); const h = k ? await al(k) : null, ok = await parolaBak(s, h?.p || await BOS); if (!h || !ok) return hata('yanlis', 'Ad ya da parola yanlış.', 401);
-      for (const x of ['ip' + ip, 'ad' + k, 'ia' + ip + k]) { const c = sayac.get(x); if (c) c[0]--; } sayac.delete('ia' + ip + k); return tamam({ tok: await oturumAc(k), ad: h.ad });
-    },
-    async cik(m, ip, u) { await degis(u.k, h => { h.ot = h.ot.filter(o => o[0] !== u.s); }); bitti(u.k); return tamam({ ok: 1 }); },
-    async ben(m, ip, u) { sonGor.set(u.k, Date.now()); return tamam(await ozetim(u.h)); },
-    async parola(m, ip, u) {
-      if (dolu('ia' + ip + u.k, 6)) return hata('sinir', 'Çok fazla yanlış deneme. 15 dakika sonra yeniden dene.', 429); if (typeof m.yeni !== 'string' || m.yeni.length < 8 || m.yeni.length > 72) return hata('parola', 'Yeni parola en az 8 karakter olmalı.'); say('ia' + ip + u.k, CEYREK); if (!await parolaBak(String(m.eski || ''), u.h.p)) return hata('yanlis', 'Eski parola yanlış.', 401);
-      sayac.delete('ia' + ip + u.k); const p = await parolaYap(m.yeni); await degis(u.k, h => { h.p = p; h.ot = h.ot.filter(o => o[0] === u.s); }); bitti(u.k, u.s); return tamam({ ok: 1 }); // öteki cihazlardaki oturumlar kapanır
-    },
-    async sil(m, ip, u) {
-      if (dolu('ia' + ip + u.k, 6)) return hata('sinir', 'Çok fazla yanlış deneme. 15 dakika sonra yeniden dene.', 429); say('ia' + ip + u.k, CEYREK); if (!await parolaBak(String(m.parola || ''), u.h.p)) return hata('yanlis', 'Parola yanlış.', 401);
-      for (const o of new Set([...u.h.ark, ...u.h.gel, ...u.h.gid])) await degis(o, h => { for (const l of ['ark', 'gel', 'gid']) h[l] = h[l].filter(x => x !== u.k); }); await sirada(u.k, () => D.sil('h:' + u.k)); bel.delete(u.k); bitti(u.k); return tamam({ ok: 1 });
-    },
-    async arkadas(m, ip, u) {
-      const o = adAnahtar(String(m.ad || '').trim().slice(0, 20)); if (!o || o === u.k) return hata('ad', 'Bu ada istek gönderilemez.'); if (dolu('ark' + u.k, 60)) return hata('sinir', 'Biraz yavaş. Birazdan yeniden dene.', 429); say('ark' + u.k, CEYREK);
-      const cikar = (l, x) => l.filter(y => y !== x); let b = u.h;
-      if (m.is === 'ekle') {
-        const h = await al(o); if (!h) return hata('yok', 'Bu adda bir hesap yok.', 404); if (b.ark.includes(o)) return hata('var', 'Zaten arkadaşsınız.', 409); if (b.gel.includes(o)) m.is = 'kabul'; else {
-          if (b.ark.length >= EN_ARK || b.gid.length >= EN_ISTEK) return hata('sinir', 'Listen dolu.'); if (h.gel.length >= EN_ISTEK && !h.gel.includes(u.k)) return hata('sinir', 'Bu oyuncunun istek kutusu dolu.');
-          await degis(o, x => { if (x.gel.includes(u.k) || x.ark.includes(u.k)) return false; x.gel.push(u.k); }); b = await degis(u.k, x => { if (x.gid.includes(o)) return false; x.gid.push(o); });
-        }
-      }
-      if (m.is === 'kabul') { if (!b.gel.includes(o)) return hata('yok', 'Böyle bir istek yok.', 404); if (b.ark.length >= EN_ARK) return hata('sinir', 'Listen dolu.'); const ok = await degis(o, x => { x.gid = cikar(x.gid, u.k); x.gel = cikar(x.gel, u.k); if (!x.ark.includes(u.k)) x.ark.push(u.k); }); b = await degis(u.k, x => { x.gel = cikar(x.gel, o); x.gid = cikar(x.gid, o); if (ok && !x.ark.includes(o)) x.ark.push(o); }); }
-      else if (m.is === 'ret' || m.is === 'sil') { await degis(o, x => { x.gid = cikar(x.gid, u.k); x.ark = cikar(x.ark, u.k); x.gel = cikar(x.gel, u.k); }); b = await degis(u.k, x => { x.gel = cikar(x.gel, o); x.ark = cikar(x.ark, o); x.gid = cikar(x.gid, o); }); }
-      else if (m.is !== 'ekle') return hata('is', 'Bilinmeyen istek.'); return tamam(await ozetim(b));
-    }
-  };
-  const ACIK = new Set(['kaydol', 'gir']);
-  async function istek(is, m, ip, tok) {
-    if (is === 'durum') return tamam({ acik: D ? 1 : 0 }); if (!D) return hata('kapali', 'Hesaplar bu sunucuda henüz açık değil. Hesapsız oynayabilirsin.', 503); if (!Object.hasOwn(ISLER, is)) return hata('yok', 'Yok', 404); if (!m || typeof m !== 'object') return hata('bicim', 'Geçersiz istek.');
-    try { if (ACIK.has(is)) return await ISLER[is](m, ip); const u = await kim(tok); if (!u) return hata('oturum', 'Oturumun kapanmış. Yeniden gir.', 401); return await ISLER[is](m, ip, u); } catch (e) { if (e?.kod === 'mesgul') return hata('mesgul', 'Sunucu yoğun, birazdan yeniden dene.', 503); console.error('hesap', e?.message || e); return hata('kayit', 'Hesap kaydına şu an ulaşılamıyor.', 503); }
-  }
-  return { acik: !!D, istek, kim: async t => D ? kim(t) : null, bak: async k => D ? al(k) : null };
+export function ac(n) { nrd = n === 'menu' ? 'menu' : 'oda'; $('hsG').textContent = nrd === 'menu' ? 'Ana menüye dön' : 'Odalara dön'; X.show('hsp'); mesaj(''); ciz(); tazele(); }
+export function init(x) {
+  X = x; $('odH').onclick = () => ac(); $('hsG').onclick = () => nrd === 'menu' ? X.show('menu') : X.oda(); $('hsF').onsubmit = e => { e.preventDefault(); gir('gir'); }; $('hsY').onclick = () => gir('kaydol');
+  $('hsE').onsubmit = e => { e.preventDefault(); const a = $('hsN').value.trim(); if (a) { $('hsN').value = ''; ark('ekle', a); } };
+  $('hsC').onclick = () => yap(async () => { try { await sor('cik'); } catch { } unut(); mesaj('Hesaptan çıktın.', 1); });
+  $('hsO').onclick = () => { $('hsD').hidden = !$('hsD').hidden; };
+  $('hsD').onsubmit = e => { e.preventDefault(); yap(async () => { await sor('parola', { eski: $('hsQ').value, yeni: $('hsR').value }); $('hsQ').value = $('hsR').value = ''; $('hsD').hidden = true; mesaj('Parolan değişti. Öteki cihazlardaki oturumlar kapandı.', 1); }); };
+  $('hsS').onclick = () => { const b = $('hsS'); if (!$('hsQ').value) return mesaj('Hesabı silmek için şimdiki parolanı yaz.'); if (!b.dataset.s) { b.dataset.s = 1; b.textContent = 'Geri alınamaz, sil'; setTimeout(() => { delete b.dataset.s; b.textContent = 'Hesabı sil'; }, 4000); return; } yap(async () => { await sor('sil', { parola: $('hsQ').value }); $('hsQ').value = ''; $('hsD').hidden = true; unut(); mesaj('Hesabın ve arkadaş listen silindi.', 1); }); };
+  $('shF').onsubmit = e => { e.preventDefault(); yolla('shI'); }; $('izF').onsubmit = e => { e.preventDefault(); yolla('izI'); }; $('izW').onclick = () => { izYaz(!izAc); if (izAc && H.tok && !X.touch) $('izI').focus({ preventScroll: true }); }; $('shD').onclick = () => { $('shB').classList.toggle('ac'); sohbet(); }; $('shK').onclick = () => { $('shB').classList.remove('ac'); sohbet(); };
+  N.onYazi = m => { if (typeof m.t !== 'string' || typeof m.ad !== 'string') return; yz.push({ ad: m.ad.slice(0, 12), t: m.t.slice(0, 140), ben: m.peer === N.me }); if (yz.length > 60) yz.shift(); if (m.peer !== N.me) { gorulmemis++; izN++; } if (gorunur('lob') || gorunur('usp')) sohbet(); if (!$('izl').hidden) izYaz(); if (m.peer !== N.me && !sus.has(yz[yz.length - 1].ad)) X.yaziGeldi?.(yz[yz.length - 1]); };
 }

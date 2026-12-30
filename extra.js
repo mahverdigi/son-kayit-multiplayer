@@ -12,10 +12,15 @@ vec3 skyc(vec3 d){float y=max(d.y,0.);vec3 c;vec2 q=d.xz/(y+.16);float w=uT*.004
  else{c=mix(vec3(.030,.034,.042),vec3(.006,.010,.020),pow(y,.5))+vec3(.050,.028,.011)*exp(-y*7.);c=mix(c,vec3(.026,.026,.030)*(.5+c2),m*.8);c+=vec3(.5,.6,.75)*(pow(s,3000.)*2.*(1.-m)+pow(s,40.)*.05);vec2 g=floor(d.xz/(y+.3)*150.);float r=fract(sin(dot(g,vec2(12.98,78.23)))*43758.5);c+=step(.9972,r)*(1.-m)*(1.-uR)*.10*smoothstep(.05,.3,y);}
  return c;}`;
 // ---- gökkubbe
-export function sky(s, night, rain) {
-  SV.set(...SUN); const u = { uNz: NZ, uS: { value: night ? MOON : SV }, uN: { value: night ? 1 : 0 }, uR: { value: rain && night ? 1 : 0 }, uT: U.time, uF: { value: 0 }, uFc: { value: s.fog.color } };
-  const m = new T.ShaderMaterial({ uniforms: u, side: T.BackSide, depthWrite: false, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.)).xyww;}', fragmentShader: `varying vec3 d;uniform float uF;uniform vec3 uFc;${SKY(0)}\nvoid main(){vec3 n=normalize(d),c;/* ufkun altı boşluk değil: puslu tepeler ve toprak */vec2 h=normalize(n.xz+vec2(1e-5));float t1=.045+.075*fb(h*5.+31.),t2=.012+.045*fb(h*13.+7.)+.010*ns(h*70.);if(n.y<t2)c=uN<.5?mix(vec3(.30,.32,.29),vec3(.62,.66,.66),smoothstep(-.10,.02,n.y)):vec3(.0035,.0045,.0055);else{c=skyc(n);c=mix(c,uN<.5?vec3(1.25,1.38,1.48):vec3(.009,.012,.017),(1.-smoothstep(t1-.002,t1+.002,n.y))*.92);}gl_FragColor=vec4(mix(c,uFc,uF),1.);}` });
-  const o = new T.Mesh(new T.SphereGeometry(30, 32, 20), m); o.frustumCulled = false; o.renderOrder = 1000; /* katı nesnelerin sonuncusu: yalnız açık kalan yer boyanır */ s.add(o); s.userData.skyF = u.uF; return u;
+export function sky(s, night, rain, ada = 0) { // ada: ufukta tepe yok, deniz var
+  SV.set(...SUN); const u = { uNz: NZ, uS: { value: night ? MOON : SV }, uN: { value: night ? 1 : 0 }, uR: { value: rain && night ? 1 : 0 }, uT: U.time, uF: { value: 0 }, uAd: { value: ada }, uFc: { value: s.fog.color } };
+  const m = new T.ShaderMaterial({ uniforms: u, side: T.BackSide, depthWrite: false, vertexShader: 'varying vec3 d;void main(){d=position;vec4 q=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position=projectionMatrix[2][2]>-.5?vec4(q.xy,0.,q.w):q.xyww;}', fragmentShader: `varying vec3 d;uniform float uF,uAd;uniform vec3 uFc;${SKY(0)}
+/* açık bozkır göğü: mavi, yer yer pamuk bulut */
+vec3 gokK(vec3 d){float y=max(d.y,0.);vec2 q=d.xz/(y+.20);float w=uT*.003,a=fb(q*.75+w+3.),b=fb(q*2.3-w+a*1.6),e=ns(q*9.+w*3.)*.6+ns(q*21.)*.4,o=a*.60+b*.32+e*.08,m=smoothstep(.485,.60,o),s=max(0.,dot(d,uS));
+vec3 c=mix(vec3(3.0,3.35,3.7),vec3(.34,.86,2.10),pow(y,.42));vec3 k=mix(vec3(3.6,3.6,3.55),vec3(1.75,1.92,2.2),smoothstep(.53,.74,o)*.85)+pow(s,8.)*.7;c=mix(c,k,m*.93*smoothstep(.015,.14,y));
+return c+vec3(1.,.9,.72)*(pow(s,900.)*60.*(1.-m*.8)+pow(s,20.)*1.1);}
+void main(){vec3 n=normalize(d),c;if(uAd>.5){vec3 yn=normalize(vec3(n.x,max(n.y,.004),n.z));c=mix(uFc,uN<.5?gokK(yn):skyc(yn),smoothstep(-.01,.11,n.y));gl_FragColor=vec4(mix(c,uFc,uF),1.);return;}/* ufkun altı boşluk değil: puslu tepeler ve toprak */vec2 h=normalize(n.xz+vec2(1e-5));float t1=.045+.075*fb(h*5.+31.),t2=.012+.045*fb(h*13.+7.)+.010*ns(h*70.);if(n.y<t2)c=uN<.5?mix(vec3(.30,.32,.29),vec3(.62,.66,.66),smoothstep(-.10,.02,n.y)):vec3(.0035,.0045,.0055);else{c=skyc(n);c=mix(c,uN<.5?vec3(1.25,1.38,1.48):vec3(.009,.012,.017),(1.-smoothstep(t1-.002,t1+.002,n.y))*.92);}gl_FragColor=vec4(mix(c,uFc,uF),1.);}` });
+  const o = new T.Mesh(new T.SphereGeometry(30, 32, 20), m); o.frustumCulled = false; o.renderOrder = 1000; /* katı nesnelerin sonuncusu: yalnız açık kalan yer boyanır */ o.userData.us = 1; s.add(o); s.userData.skyF = u.uF; return u;
 }
 const Bx = (w, h, d, x, y, z) => new T.BoxGeometry(w, h, d).translate(x, y, z);
 const J = gs => mergeGeometries(gs.map(g => { const n = g.index ? g.toNonIndexed() : g; for (const k in n.attributes) if (!['position', 'normal', 'uv', 'color'].includes(k)) n.deleteAttribute(k); return n; }));
@@ -50,6 +55,8 @@ export function rain(s, L, n) {
   const o = new T.LineSegments(g, m); o.frustumCulled = false; o.renderOrder = 4; s.add(o); return o;
 }
 // ---- boyalı yazılar
+// Türkçe harfler ayrı yazı tipi dosyasındadır: tabelalar çizilmeden önce inmiş olsun; ağ yavaşsa 2,5 saniyeden çok beklenmez
+export const yaziTipi = () => Promise.race([Promise.all(['400 78px "Saira Stencil One"', '700 66px "Barlow Condensed"'].map(f => document.fonts.load(f, 'AŞĞİÇÖÜ'))).catch(() => 0), new Promise(r => setTimeout(r, 2500))]);
 export function signs(s, L) {
   const list = [...L.signs], cd = ['KRBU', 'MRTU', 'DNZU', 'YLKU'], ds = Math.PI / 180;
   L.conts.forEach((c, i) => { const n = String((i * 73129 + 204817) % 1000000).padStart(6, '0'), t = `${cd[i % 4]} ${n} ${i % 10}`, col = c.m === 'cgrey' || c.m === 'cyel' ? 4 : 0, y = c.y + 2.2, e = 1.235; if (c.ax === 'x') { list.push({ t, x: c.x + 1.9, y, z: c.z + e, r: 0, w: 1.7, c: col }, { t, x: c.x - 1.9, y, z: c.z - e, r: 180, w: 1.7, c: col }); } else { list.push({ t, x: c.x + e, y, z: c.z - 1.9, r: 90, w: 1.7, c: col }, { t, x: c.x - e, y, z: c.z + 1.9, r: -90, w: 1.7, c: col }); } });
@@ -57,7 +64,7 @@ export function signs(s, L) {
   list.forEach((g, i) => { const cx = (i % cols) * cw, cy = (i / cols | 0) * ch; x.save(); x.beginPath(); x.rect(cx, cy, cw, ch); x.clip(); if (g.c === 3) { x.fillStyle = '#8f1d14'; x.fillRect(cx + 3, cy + 6, cw - 6, ch - 12); } else if (g.c === 2) { x.fillStyle = '#1f3446'; x.fillRect(cx + 3, cy + 6, cw - 6, ch - 12); } x.fillStyle = pal[g.c]; x.font = (g.c === 1 ? '400 78px "Saira Stencil One",' : '700 66px "Barlow Condensed",') + 'sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(g.t, cx + cw / 2, cy + ch / 2 + 4, cw - 30);
     x.globalCompositeOperation = 'destination-out'; for (let k = 0; k < 90; k++) { x.globalAlpha = Math.random() * .8; x.fillRect(cx + Math.random() * cw, cy + Math.random() * ch, 1 + Math.random() * 13, 1 + Math.random() * 5); } x.restore();
     q.setFromAxisAngle(Y, g.r * ds); const hw = g.w / 2, hh = g.w * ch / cw / 2, P = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]; for (const [a, b] of P) { v.set(a * hw, b * hh, .006).applyQuaternion(q); pos.push(v.x + g.x, v.y + g.y, v.z + g.z); uv.push((cx + (a + 1) / 2 * cw) / (cw * cols), 1 - (cy + (1 - b) / 2 * ch) / (ch * rows)); v.set(0, 0, 1).applyQuaternion(q); nor.push(v.x, v.y, v.z); } });
-  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
   const m = new T.Mesh(g, probeLit(new T.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6, roughness: .8, envMapIntensity: .3, opacity: .92 }))); m.renderOrder = 1; s.add(m);
 }
 // ---- konteyner köşe direkleri, kirişler, kapı kolları
