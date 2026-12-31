@@ -109,7 +109,8 @@ function uc(v, dt, mx, my, yu, al) {
     if (!v.hav) { v.h -= mx * .55 * Math.min(1, v.v / 6) * dt; v.rol = ez(v.rol, 0, 4, dt); v.pit = ez(v.pit, yu && v.v > P.kalk ? -.16 : 0, 2.5, dt); v.vy = yu && v.v > P.kalk ? 2.5 : 0; }
     else { v.pit = ez(v.pit, yu ? -.24 : al ? .22 : 0, 1.6, dt); v.rol = ez(v.rol, mx * .55, 1.8, dt); v.h -= Math.tan(v.rol) * 9.8 / Math.max(15, v.v) * dt; v.vy = -Math.sin(v.pit) * v.v * .95 - (v.v < 22 ? (22 - v.v) * .7 : 0); }
   }
-  v.x += Math.sin(v.h) * v.v * dt; v.z += Math.cos(v.h) * v.v * dt; v.y += v.vy * dt; { const b = L.sinir; if (b) { v.x = cl(v.x, b[0], b[1]); v.z = cl(v.z, b[2], b[3]); } }
+  const x0 = v.x, z0 = v.z; v.x += Math.sin(v.h) * v.v * dt; v.z += Math.cos(v.h) * v.v * dt; v.y += v.vy * dt;
+  /* binaya ya da ağaca çarpma: gövdenin önünden ışın */ if (Math.abs(v.v) > 1.5 && yu !== null) { const l = Math.abs(v.v) * dt + (P.hel ? 2.6 : 1.6), dx = Math.sin(v.h) * Math.sign(v.v), dz = Math.cos(v.h) * Math.sign(v.v); let w = null; try { w = G().W.ray(t2.set(x0, v.y + 1.3, z0), t1.set(dx, 0, dz), l); } catch { w = null; } if (w && w.b && w.b.m !== 'arazi') { const s = Math.abs(v.v); v.x = x0; v.z = z0; v.v *= -.15; const zr = s > 4 ? (s - 4) ** 2 * 6 : 0; if (zr > 0) { v.hp -= zr; B.Snd.play('i_metal', { g: Math.min(2, .5 + zr * .004), r: .55, pos: { x: v.x, y: v.y, z: v.z } }); if (U.ben?.v === v) { G().P.shy -= Math.min(.12, zr * .0006); if (zr > 60) X().hurt?.(Math.round(zr * .1), G().P.yaw + PI); } } } } { const b = L.sinir; if (b) { v.x = cl(v.x, b[0], b[1]); v.z = cl(v.z, b[2], b[3]); } }
   const g1 = yerY(v.x, v.z); v.y = Math.min(v.y, g1 + 520); alt = v.y - g1;
   if (alt < 0) { // yere değdi
     const dus = -v.vy, sert = P.hel ? (dus > 6.5 ? (dus - 6.5) ** 2 * 28 : 0) + (v.hav && Math.abs(v.v) > 14 ? (Math.abs(v.v) - 14) ** 2 * 4 : 0) : (dus > 4.5 ? (dus - 4.5) ** 2 * 50 : 0) + (Math.abs(v.rol) > .35 ? 300 : 0) + (g1 - g0 > 1.2 && v.v > 10 ? v.v * v.v * 2 : 0);
@@ -140,6 +141,12 @@ export function her(dt) {
   let en = null, ed = 1e9; for (const v of U.l) if (!v.ol && v.rp > .05) { const d = cam ? hyp(v.x - cam.x, v.y - cam.y, v.z - cam.z) : 0; if (d < ed) { ed = d; en = v; } } if (en && ed < 900) { U.ses = 1; B.Snd.rotor?.(Math.min(1, en.rp * (U.ben?.v === en ? 1 : cl(1 - ed / 900, 0, 1)))); } else if (U.ses) { U.ses = 0; if (!Pl.heli) B.Snd.rotor?.(0); } /* ekibin helikopteri kendi sesini sürer */
   parasutCiz(dt);
 }
+// mermi: gövde kutusuna gelen ışın. Dönen: { t, p, v }
+const KUT = { hel: [[-1.15, .3, -5.6, 1.15, 3.3, 4.6]], kartal: [[-.72, .45, -4.6, .72, 2.1, 4.3], [-5.5, 1.92, .2, 5.5, 2.14, 1.8]] }, MI = new T.Matrix4();
+export function isin(o, d, mx) { let b = null; for (const v of U.l) { if (v.ol) continue; const dx = v.x - o.x, dz = v.z - o.z; if (dx * dx + dz * dz > (mx + 9) ** 2) continue; MI.copy(v.m.o.matrixWorld).invert(); const lo = t1.copy(o).applyMatrix4(MI), ld = t2.copy(d).transformDirection(MI); for (const k of KUT[v.P.hel ? 'hel' : 'kartal']) { let a = 0, c = b ? b.t : mx, ok = 1; for (let i = 0; i < 3 && ok; i++) { const O = lo.getComponent(i), D = ld.getComponent(i); if (Math.abs(D) < 1e-7) { if (O < k[i] || O > k[i + 3]) ok = 0; continue; } let p = (k[i] - O) / D, q = (k[i + 3] - O) / D; if (p > q) [p, q] = [q, p]; a = Math.max(a, p); c = Math.min(c, q); if (a > c) ok = 0; } if (ok && a > 0) b = { t: a, p: o.clone().addScaledVector(d, a), v }; } } return b; }
+// mermi isabeti: pilot sende ise can düşer, değilse pilota gider; pilotu yoksa herkes düşürür
+export function vur(h, dmg) { const v = h.v; if (!v || v.ol) return; B.Snd.play('i_metal', { g: .7, r: 1.3, pos: h.p }); const d = Math.max(1, Math.round(dmg * (v.P.hel ? .5 : .8))); if ((U.ben?.v === v && U.ben.k === 0) || !surucuVar(v)) v.hp -= d; if (B.online()) B.olay({ t: 'ucv', i: v.i, d }); }
+export function vurGel(d) { const v = U.l.find(q => q.i === (d.i | 0)); if (!v || v.ol) return; const n = sayi(d.d, 0, 400); if ((U.ben?.v === v && U.ben.k === 0) || !surucuVar(v)) v.hp -= n; }
 // oyuncuyu koltukta ya da paraşütte tutar; true dönerse yürüme hesabı yapılmaz
 export function tasi(dt, mx, my) {
   const Pl = G().P; U.mx = mx; U.my = my; if (Pl.dead) { if (U.ben) { const b = U.ben; U.ben = null; Pl.ucs = null; if (b.k === 0) U.sonS = { v: b.v, t: G().t }; } if (U.pr) { U.pr = null; Pl.para = null; } return false; }
