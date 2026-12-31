@@ -69,7 +69,7 @@ const kvOku = () => { for (const d of N.kv.values()) if (d?.t === 'mo') kayitAl(
 // ================= SİLAH DÜZENİ =================
 export function duzen() { const d = X.SET.duzen && typeof X.SET.duzen === 'object' ? X.SET.duzen : {}, a = TUF[d.a] ? d.a : TUF[X.SET.prim] ? X.SET.prim : 'smg', b = TUF[d.b] && d.b !== a ? d.b : a === 'sniper' ? 'keles' : 'sniper', o = d.o && typeof d.o === 'object' ? d.o : {}; return { a, b, o: { ...o }, du: k => Dur.gecer(k, o[k]) }; }
 function donat() {
-  const P = G.P, d = duzen(); Object.assign(P, { prim: d.a, sec: d.b, sus: {}, uz: {}, semi: false, rl: null, atk: null, sg: 2, fg: 1, band: 2, enj: 1, agr: 0, maske: 0, fisek: 0, enT: 0, agT: 0, hk: null, zirh: 0, kn: 0, d2: 0, d4: 0, d8: 0, skt: 0, usj: 0, ammo: { ...MAG }, res: { ...YED } });
+  const P = G.P, d = duzen(); Object.assign(P, { prim: d.a, sec: d.b, sus: {}, uz: {}, semi: false, rl: null, atk: null, sg: 2, fg: 1, band: 2, enj: 1, agr: 0, maske: 0, fisek: 0, enT: 0, agT: 0, hk: null, zirh: 0, kn: 0, d2: 0, d4: 0, d8: 0, skt: 0, uj_smg: 0, uj_keles: 0, uj_piyade: 0, uj_pistol: 0, uj_sniper: 0, ammo: { ...MAG }, res: { ...YED } });
   P.du = Dur.ilk(); for (const k of [d.a, d.b, 'pistol']) P.du[k] = d.du(k); Env.yuvaKur([d.a, d.b]); $('bM').classList.remove('on'); X.ekGor(); X.setGun(d.a, true);
 }
 // 1 ve 2 tüfek yuvaları, 3 tabanca, 4 bıçak

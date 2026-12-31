@@ -41,6 +41,40 @@ Menüde Online düğmesinin altında "sürüm 8.3-bulut, deneme" yazar.
 - **Film greni:** ekranın üstünde çok ince kumlanma. Ekran kartını yormayan bir yöntemle yapıldı; düşük grafikte ve oyun kasınca kendiliğinden kapanır.
 - **Hava:** gündüz maçlarında üç görünüm: açık (yarı yarıya), gün batımı (turuncu ufuk, biraz daha loş), sabah (soluk, puslu). Sadece renk ve ışık değişir, görüş mesafesi aynı kalır, saklanma herkes için aynı. Online'da herkes aynı havayı görür. Gece eskisi gibi, fener var.
 - **Yenidere tabelası:** Deşdiğin taş köyün doğu girişinde direkli beyaz levha: "YENİDERE / NÜFUS 347". Taş evler, minare, bayrak ve elektrik direkleri haritalarda zaten vardı.
+- **Düzeltme (31 Aralık):** sol üstteki durum yazıları ("6 takım ayakta", "Alan 83 sn sonra daralacak", öldürme listesi) artık bodycam yazılarının hemen altından başlar, üst üste binmez. Küçük ekranlı telefonlarda bodycam yazıları biraz küçüldü.
+- **Öldürme listesi sağ üstte (31 Aralık):** kim kimi vurdu satırları artık sağ üst köşede, kendi kutusunda (telefonda sağ üstteki düğmelerin altında). Online savaştaki liste de oraya taşındı. Yazı sadece değişince yeniden çizilir, telefonu yormaz.
+- **Çanta arama görünür oldu (31 Aralık):** çantayı ararken silah aşağı iner, nişangahın altında "Çanta aranıyor" yazısı ve 3 saniyede dolan çubuk çıkar. Uzaklaşınca çubuk kaybolur.
+29. **31 Aralık ek güncellemeleri.**
+- **Yağmur ve kar:** gündüz maçlarında artık yağmurlu ya da karlı hava da çıkabilir (fabrika ve limanda kar yok, yağmur olur). Yağmurda ekran kararır, camda damla ve yağmur sesi olur; karda hava beyazlaşır, kar taneleri savrularak düşer. Taneler sadece oyuncunun çevresinde döner, telefonu yormaz; evin içinde ve çatı altında görünmez. Görüş mesafesi değişmez. Online'da herkes aynı havayı görür. Yer kar ile beyaza dönmez.
+- **Kırmızı noktalı nişangah:** oyunda zaten "Kırmızı nokta" eklentisi vardı. Artık Keleş de onunla geliyor (SAR 109T zaten onunla geliyordu).
+- **Eldivenli eller:** oyuncunun kollarında koyu eldiven zaten vardı, değişiklik gerekmedi.
+- **Enerji içeceği ve bandaj:** enerji içeceği gerçek ince kutu ölçüsünde (gümüş dip, lacivert gövde, kırmızı-beyaz şerit, açma halkası). Bandaj krem renkli sargı bezi rulosu, uçlarında kat kat halkalar, ortada haki elastik bant ve sarkan ucu.
+- **Envanter resimleri:** resimler zaten oyundaki 3D modelin kendisinden çekiliyordu, yani birebir aynı. Artık daha net (eşyalar 256, silahlar 768 piksel) çekiliyor; yeni enerji içeceği, bandaj ve sırt çantası envantere de aynen yansır.
+- **Silah sandıkları:** ateş edince de kırılır (3 isabet), kilidinde hafifçe yanıp sönen sarı ışık var. "Kır" düğmesi de duruyor. Online'da açılan sandık herkeste açılır.
+- **Silah sandığı görünüşü:** kilitli silah sandığı artık gerçek askeri silah dolabı gibi: çelik köşebentler, üstte ve altta çelik kuşak, ortada kilit dili ve pirinç asma kilit, üstte "SİLAH · TSK" yazılı levha. Sarı ışık duruyor. Kırılınca bunlar kaybolur, dolap açılır. Hepsi tek çizimde, telefonu yormaz.
+- **Askeri sırt çantası:** sırt çantalı askerlerin ve online ekiplerin çantası büyüdü: üniforma desenli ana gövde, iki yan cep, altta rulo, önde cep, askılar ve sıkıştırma kayışları.
+- **Merdivenler (Konya evleri):** basamakların korkuluk tarafına yan kiriş eklendi; yandan ve alttan bakınca basamak ile alt yüz arasındaki boşluk kapandı. Yürüme aynı.
+- **İstenen yere helikopterle iniş:** Deşdiğin ve Konya'da hayatta kalmada (online ve tek kişilik) haritada istediğin yere dokunursun, helikopter oraya en yakın düz ve boş yere iner. Numaralı hazır yerler de duruyor. Online'da ekibin yerini lider seçer, ekipteki herkes aynı yere iner (oyuncular arası mesajla, sunucuya dokunulmadı). İki ekip birbirine yakın yere inebilir. Görev modunda eskisi gibi.
+- **Atlama ve eşya alma ayrıldı:** engelin ve pencerenin üstünden atlama artık yalnız Boşluk tuşuyla (telefonda zıplama düğmesiyle). "Üstünden atla" yazısı ekranda çıkmıyor; G tuşu ve telefondaki eylem düğmesi her zaman eşya alır.
+- **Silah değişince mermi çantada kalır:** yerdeki silahla kendi silahını değiştirince bıraktığın silah yalnız şarjöründeki mermiyle düşer. Yedek mermiler çantanda kalır; o silahı ya da aynısını tekrar alınca yedeğine eklenir. Online'da da aynı.
+- **Çekmeceler (Konya evleri):** dolu evlerde çekmeceli komodin de kalıyor ve üstünde ganimet (bandaj, mermi, enerji içeceği gibi) çıkıyor. Çekmeceler açılıp içinden eşya çıkmıyor; eşya komodinin üstünde duruyor. Herkeste aynı evler, aynı yerler.
+
+- **Uçan helikopterler ve uçak (yeni, ilk sürüm):** Konya hava üssündeki 4 T129 ATAK taarruz helikopteri (3'ü apronda, 1'i hangarda), BOZKIR firkateyninin güvertesindeki ve askeri bölgenin arkasındaki en yüksek iki tepede saklı 3 T625 Gökbey, pistin batı ucunda 4 kişilik Kartal KT-4 pervaneli uçak uçulabilir. Bin: yanına gidip eylem düğmesi (G). Helikopter: rotor dönünce Boşluk (telefonda zıpla) yüksel, Z (telefonda yat) alçal, ileri git, sağa sola dön. Uçak: ileri gaz artır, geri gaz azalt, 27 m/sn (97 km/sa) üstünde Boşluk ile kalk; havada Boşluk burun yukarı, Z burun aşağı, sağ sol yatarak dön. C koltuk değiştirir. Sert inen, ağaca değil ama yere ya da suya çarpan taşıt patlar. Online'da pilot taşıtı hesaplar, herkes onu görür; yolcular koltukta oturur.
+- **Paraşüt (yeni):** havadaki helikopterden ya da uçaktan 8 metreden yüksekte inersen önce serbest düşersin, paraşüt yaklaşık 1,3 saniyede açılır; ileri ve sağ-sol ile yön verirsin. Online'da paraşütün ve sen herkese görünürsün.
+- **Kullanılamayanlar yanmış durur:** apronda ve hangardaki jetler, nakliye uçağı (içine girilip ganimet alınmaya devam eder), beton mikseri ve lokomotif artık yanmış görünüyor. Sağlam görünen helikopter ve uçaklar uçuyor.
+- **Savaş gemisi:** Konya limanında BOZKIR (F 531) firkateyni zaten vardı: koridor, koğuş, yemek salonu, harekât merkezi, hangar, silahlık ve ganimetle içinde gezilip savaşılıyor. Sürülmüyor.
+- **Her silahın kendi uzun şarjörü:** SAR 109T, Keleş, MPT-76, Canik TP9 ve Bora-12 için ayrı uzun şarjör var, adları ve resimleri farklı, biri ötekine takılmaz. Yerdeki eski tip şarjörün hangi silaha ait olduğu kimliğinden çıkar, herkeste aynı.
+- **Araçta iyileşme:** sürücü koltuğunda bandaj sarılmaz (yan koltuğa geç uyarısı), enerji içeceği her koltukta içilir. Yolcu koltuğunda bandaj sarılır.
+- **Ağaçlar evlerin içinde değil:** Konya'da yapılardan önce dikilen ve yapıların içinde kalan orman ağaçları ayıklanıyor. Her telefonda aynı.
+- **Sokak kapıları:** evin sokak kapısı yaklaşınca açılır ve açık kalır. Kapalı kapı dört mermiyle kırılır, kırılan kapı herkeste yok olur.
+- **Camlar:** ev pencerelerinin beşte biri kırık (altta ve köşede cam parçaları kalır), onda biri camsız, kalanı sağlam. Sağlam cam mermiyle kırılır ve herkeste kırık görünür.
+- **Yüzme:** Konya'da derin suda artık geri itilmiyorsun, başın suyun üstünde yüzüyorsun. Yüzerken yavaşsın, silah aşağıda, nişan alınmaz. Online'da başkaları da seni suyun üstünde görür.
+- **Suya girince kamera arızası:** yaklaşık 7 saniye ekranda su damlaları, cızırtı sesi ve görüntü bozulması gidip gelir, sonra yavaşça düzelir.
+- **Pencereden düşme düzeltildi:** üst kattaki dairede yürürken pencereden ya da balkondan kendiliğinden dışarı düşülmez; dışarı yalnız Boşluk ile atlanır.
+- **Duvarda mermi izi:** ev duvarlarındaki mermi izi sıvanın üstünde kalacak şekilde biraz dışarı alındı.
+- **Kâğıt harita:** M'ye basınca karakter çömelir, kâğıt harita açılır, açıkken yürünmez, tekrar M ile kalkılır. İşaretlerin yanındaki arkadaşa gider: 4,5 metre içinde kâğıdını açmış arkadaşın işaretleri senin haritanda mavi görünür. Online'da kâğıdı açanın önünde yerde küçük bir harita durur.
+- **Konya'da daha çok araç:** sivil araç sayısı 100'den 450'ye çıktı (beşte birine yakını yanmış, kalanına binilir). Yalnız yakındakiler çizildiği için yük az artar.
+- **Evlerde daha çok ganimet:** Konya'da dolu ev onda birden dörtte bire çıktı (20 dairede 5), dolu evde 2 dolap, 2 masa ve 1 komodin kalıyor. Deşdiğin'de ev dolabının boş çıkma payı yarıya indi, ikinci ve üçüncü rafın dolu çıkma olasılığı arttı.
 
 ## Online'da geçerli mi? (Faruk'un kuralı: Konya'daki her şey önce online'da çalışmalı)
 
@@ -56,6 +90,11 @@ Online'da eksik kalanlar:
 
 ## Yapılmayanlar
 
+- **Açılan çekmeceler ve Deşdiğin'deki çekmeceler:** çekmece açılma hareketi ve içinden eşya çıkması yapılmadı; Konya evlerinde eşya komodinin üstünde. Deşdiğin'deki çekmeceler (hastane komodinleri gibi) sadece dekor, onlara ganimet eklenmedi.
+- **Uçan taşıtlarda eksikler:** helikopter ve uçak mermiyle düşürülemiyor, ATAK'ın silahları ateş etmiyor, binalara çarpma yok (yalnız yere, suya ve tepeye çarparlar), uçak sesi helikopter rotor sesi. Uçuş ayarı oynayarak yapılmalı.
+- **Arabaların içi ve dışı daha gerçekçi model:** yapılmadı; sayıları arttı ama modeller aynı. Yeni araç modeli oynayarak denenmeli.
+- **Kapılar:** içerideki oda kapıları ve büyük binaların kapıları değişmedi; açık kalma ve kırılma yalnız evlerin sokak kapısında. Kapıyı elle kapatma yok.
+- **31 Aralık itibarıyla kalanlar:** yeni silah modelleri, makineli tüfek (MMT-76) ve beylik tabancası (Yavuz 16): her biri için model, ses, tutuş, ganimet ve online eşleme gerekiyor, oynamadan bozmadan eklenemez. Çevrimdışı Konya'nın yarım görünmesi: nedeni kodda bulunamadı, oynayarak bakmak gerek. Harita çiziminin takım arkadaşına gitmesi: Faruk yalnız oyuncunun görmesini seçmişti, istenirse sunucuya dokunmadan eklenebilir. Online bot adları sunucudan geliyor. Deşdiğin haritasındaki merdivenlere bakılmadı.
 - **Afiş görünümünden kalanlar:** yağmur ve kar (oyundaki yağmur sadece küçük haritalar için yapılmış, büyük haritalarda çatı altını ayırt edemiyor), kırmızı noktalı holografik nişangah (silah modeli ve nişan alma hizası deneyerek ayarlanmalı) ve eldivenli eller. 2 Ocak'ta bilgisayarda deneyerek yapmak daha güvenli.
 - **Çevrimdışı Konya hatası:** kodda nedenini bulamadım, oynayarak bakmak gerekiyor.
 - **Yeni silah modelleri, makineli tüfek (MMT-76) ve beylik tabancası (Yavuz 16):** eklenmedi. Her yeni silah için model, ses, tutuş pozu, menü, ganimet ve online eşleme gerekiyor; oyunu açmadan bunu bozmadan yapamam. 2 Ocak'ta bilgisayarda, deneyerek yapmak daha güvenli. Aynı mermiyi kullanan silahlar (MPT-76 ile BORA-12) mermiyi henüz ortak kullanmıyor.

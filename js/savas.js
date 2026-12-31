@@ -137,10 +137,10 @@ const v0 = new T.Vector3(), v1 = new T.Vector3(); export function kamera(cam) {
 }
 // sol üstteki liste: ekip, kalan ekipler, son olaylar
 export function hud(q) {
-  const L = N.lobi; if (!L) return; const add = (t, c) => { const o = el('div', c || '', t); q.append(o); }; if (!N.ok) return add('Bağlantı bekleniyor', 'dw'); if (Mac.aktif()) return Mac.hud(add, S.akis);
+  const L = N.lobi; if (!L) return; const add = (t, c) => { const o = el('div', c || '', t); q.append(o); }; if (!N.ok) { Acik.kfYaz([]); return add('Bağlantı bekleniyor', 'dw'); } if (Mac.aktif()) { Acik.kfYaz([]); return Mac.hud(add, S.akis); }
   if (L.big) { const s = new Set((L.pl || []).filter(p => p[3] && p[4]).map(p => p[2])).size + (L.bot ? Acik.botTakim() : 0); add(`${s} takım${L.max > 20 ? `, ${(L.pl || []).filter(p => p[3] && p[4]).length + (L.bot ? Acik.A.kal | 0 : 0)} kişi` : ''} ayakta`); } else { const a = N.takim - 1, rs = L.rs || [0, 0], g = performance.now() - N.lobiT, sn = Math.max(0, Math.ceil((L.sure - L.el - g) / 1000)), sg = t => (L.pl || []).filter(p => p[3] && p[4] && p[2] === t).length; add(`Raund ${L.rd || 1} / ${L.son || 3}   Biz ${rs[a] | 0}   Onlar ${rs[1 - a] | 0}`); add(L.ara ? `Yeni raund ${Math.max(0, Math.ceil((L.ara - g) / 1000))} sn` : `Ayakta ${sg(N.takim)} - ${sg(3 - N.takim)}   ${sn / 60 | 0}:${String(sn % 60).padStart(2, '0')}`); }
   for (const p of (L.pl || []).filter(p => p[2] === N.takim && p[0] !== N.me && p[3])) { const f = N.peers.get(p[0]); add(`${p[1]}  ${!p[4] ? 'düştü' : p[7] || f?.down ? 'baygın' : f ? Math.round(clamp(f.raw?.hp ?? 100, 0, 100)) + ' can' : ''}${f?.raw?.sp ? '  konuşuyor' : ''}`, f && (f.raw?.hp ?? 100) < 40 ? 'dw' : ''); }
-  for (const p of N.peers.values()) if (!N.dost(p) && p.raw?.sp && (p.raw.sp === 2 || N.elendim()) && N.duyar(p.id) && Ses.yakin(p)) add(`${p.name} konuşuyor`); for (const a of S.akis.slice(-(document.documentElement.classList.contains('low') ? 2 : 4))) add(a.y, a.b ? 'dw' : '');
+  for (const p of N.peers.values()) if (!N.dost(p) && p.raw?.sp && (p.raw.sp === 2 || N.elendim()) && N.duyar(p.id) && Ses.yakin(p)) add(`${p.name} konuşuyor`); Acik.kfYaz(S.akis.slice(-(document.documentElement.classList.contains('low') ? 2 : 4)));
 }
 
 // ================= SUNUCUDAN GELENLER =================

@@ -14,7 +14,7 @@ export const OPT = {
 };
 export const DK = ['kn', 'd2', 'd4', 'd8'];
 // hangi silaha hangisi takılır, silah hangisiyle gelir
-export const UY = { smg: ['kn', 'd2', 'd4'], keles: ['kn', 'd2', 'd4'], piyade: ['kn', 'd2', 'd4', 'd8'], sniper: ['kn', 'd2', 'd4', 'd8'], shotgun: ['kn', 'd2'], pistol: ['kn'] }, GELEN = { smg: 'kn', piyade: 'd2', sniper: 'd8' };
+export const UY = { smg: ['kn', 'd2', 'd4'], keles: ['kn', 'd2', 'd4'], piyade: ['kn', 'd2', 'd4', 'd8'], sniper: ['kn', 'd2', 'd4', 'd8'], shotgun: ['kn', 'd2'], pistol: ['kn'] }, GELEN = { smg: 'kn', keles: 'kn', piyade: 'd2', sniper: 'd8' }; /* 8.3-bulut: Keleş de kırmızı noktalı nişangahla gelir (afişteki gibi) */
 export const uyar = (k, d) => !!UY[k]?.includes(d), gelen = k => GELEN[k] || '';
 // ağda tek sayı: 0 silahın kendi dürbünü, 1-4 takılı olan, 5 sökülmüş
 export const kod = (k, d) => (d || '') === gelen(k) ? 0 : d ? DK.indexOf(d) + 1 : 5, coz = (k, n) => { n |= 0; const d = n === 5 ? '' : DK[n - 1] || gelen(k); return d && !uyar(k, d) ? gelen(k) : d; };
