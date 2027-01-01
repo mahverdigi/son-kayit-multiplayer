@@ -13,7 +13,7 @@ import * as Mac from './mac.js';
 import { bant, bantAdi } from './ekip.js';
 const N = Net.N, $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const YER = { fab: 'Dokuma fabrikası', liman: 'Karaburun Limanı', gecit: 'Karageçit', tasova: 'Deşdiğin', konya: 'Konya' };
-const SIL = { smg: 'SAR 109T', keles: 'KELEŞ', piyade: 'MPT-76', shotgun: 'ESCORT', sniper: 'BORA-12', pistol: 'Canik TP9', knife: 'bıçak', arac: 'araç', bomba: 'el bombası', gaz: 'gaz', mayin: 'mayın' };
+const SIL = { smg: 'SAR 109T', keles: 'KELEŞ', piyade: 'MPT-76', shotgun: 'ESCORT', sniper: 'BORA-12', pistol: 'Canik TP9', knife: 'bıçak', arac: 'araç', tank: 'tank topu', tankmg: 'tank makineli tüfeği', patlama: 'patlama', bomba: 'el bombası', gaz: 'gaz', mayin: 'mayın' };
 /* 1 Oca: telsiz satırı: ölenin ekip rengi, ölen, öldüren, silah ya da ölüm şekli. Veri sunucunun ölüm olayından gelir */
 const PAT = new Set(['bomba', 'mayin', 'gaz']), ekTag = id => { const t = N.tm.get(id); return t ? { tg: bantAdi(t).toLocaleUpperCase('tr'), tc: bant(t).startsWith('linear') ? undefined : bant(t) } : {}; };
 function tlz(m, bay) { const o = ad(m.peer), by = m.by && m.by !== m.peer ? (m.by === N.me ? 'senin' : ad(m.by)) : '', sl = SIL[m.w], fiil = bay ? 'bayıltıldı' : 'öldürüldü', ol = bay ? 'bayıldı' : 'öldü'; let y;

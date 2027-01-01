@@ -69,6 +69,10 @@ Her fazdan önce GitHub'da yedek dal alındı. Sunucuya ve Render'a dokunulmadı
 - **Kâğıt harita düzeltildi:** M ile açılan kâğıt harita artık Deşdiğin'de de çalışıyor (önce yalnız Konya'daydı). Açıkken ekrandaki harita kâğıt görünümünde (krem kenar, sararmış renk) ve karakterin önünde yere serili kâğıt duruyor; tek kişilik oyunda da görünür.
 - **FPS sayacı zaten var:** Ayarlar > Görüntü > "Hız göstergesi". Sağ üstte kare hızı, en yavaş kare ve çizim sayısı.
 
+- **Öldürme yazısında silah hatası düzeltildi:** tankla, el bombasıyla ya da araçla öldürünce eldeki silahın adı yazıyordu. Artık öldüren şey yazıyor: tank topu, tank makineli tüfeği, el bombası, araç, patlama. Online'da da karşı tarafa doğru kaynak gidiyor.
+- **Menüdeki kapasite yazıları:** ana ekranda Deşdiğin 40 kişi, Konya 200 kişi yazıyor (önce 20 ve 120 yazıyordu, sunucu zaten 40 ve 200'dü).
+- **Sürüm yazısı:** Online düğmesinin altında artık "sürüm 8.3 Duet" yazıyor.
+
 ### 1 Ocak: yapılmayanlar ve neden
 
 - **Oda kapasitesi:** sonradan Faruk'un onayıyla sunucuya eklendi (yukarıda).

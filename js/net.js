@@ -157,7 +157,7 @@ export function bedenim(G, kutla = 1) { const P = G.P, f = { id: N.me, ben: kutl
 export function bedenYaz(G, f) { const P = G.P; f.off = 0; f.jit = -1e4; f.w = P.w; f.pr = P.prim; f.se = P.sec; f.du = P.du; f.cr = P.crouch; f.msk = P.maske ? 1 : 0; f.buf = [{ s: performance.now(), x: P.pos.x, z: P.pos.z, y: P.yaw, t: 0, l: 0, h: P.pos.y }]; }
 // aynı karedeki isabetler tek bildirimde toplanır (saçma, patlama)
 const VZ = ['govde', 'bas', 'bacak', 'kol'], vq = new Map();
-function vur(f, d, z, dir) { const id = f.net.id, q = vq.get(id) || { f, d: 0, z: 0, x: 0, y: 0 }; q.d += d; if (z === 'bas') q.z = 1; else if (!q.z) q.z = Math.max(0, VZ.indexOf(z)); if (dir) { q.x = dir.x; q.y = dir.z; } q.w = N.vurW || q.w; vq.set(id, q); }
+function vur(f, d, z, dir) { const id = f.net.id, q = vq.get(id) || { f, d: 0, z: 0, x: 0, y: 0 }; q.d += d; if (z === 'bas') q.z = 1; else if (!q.z) q.z = Math.max(0, VZ.indexOf(z)); if (dir) { q.x = dir.x; q.y = dir.z; } q.w = N.vurW || N.kynF?.() || q.w; vq.set(id, q); }
 function vurYolla(G) { for (const [id, q] of vq) { const P = G.P, w = q.w || (P.arac ? 'arac' : P.w); N.kisiye(id, { h: [Math.round(q.d * 10) / 10, q.z, w, Math.round(P.pos.x * 10) / 10, Math.round(P.pos.z * 10) / 10] }); N.onVurdum?.(q.f, q.d, q.z); } vq.clear(); }
 // kalabalık odada yalnız yakındakiler çizilir; ekip arkadaşı her zaman
 let yakT = 0, yeT = 0; function yakinlar(G) {
