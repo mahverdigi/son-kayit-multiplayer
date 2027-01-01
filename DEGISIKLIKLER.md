@@ -18,6 +18,21 @@ Her fazdan önce GitHub'da yedek dal alındı. Sunucuya ve Render'a dokunulmadı
 - **İçinde biri olan ev kapanmaz:** çok oyunculu yerde açık ev sınırı dolunca içinde oyuncu ya da bot olan ev artık kapatılmaz.
 - **Nasıl denendi:** Konya haritası bu ortamda kuruldu, rastgele 300 evin her katında sanal bir oyuncu koşturuldu (120.000 adım). Önce: 48.000 adımda 54 düşme, 439 duvardan dışarı çıkma. Sonra: 0 düşme, 0 dışarı çıkma; duvar geçme 100.000 adımda 1'e indi. Oyunun içinde oynanarak denenmedi.
 
+### Faz 2: Deşdiğin tankı 3 mermi (yedek dal: yedek-1ocak-faz2)
+
+- Deşdiğin'de (hem tek kişilik hem online) tank tam 3 top mermisiyle başlar, her atışta 1 eksilir, 0'da ateş etmez ve "Top mermisi bitti" der. Kalan mermi tank ekranında yazar.
+- Mermi yenilenmez: tanktan inip yeniden binince, yeniden doğunca mermi aynı kalır (mermi tankın kendisinde tutulur).
+- Online'da herkes tankın mermisini sahibinden alır ve sayı yalnız azalabilir, hiçbir oyuncu artıramaz. **Sunucuda denetlenmiyor:** sunucu kodu bu depoda yok, Render'a dokunulmadı.
+- Konya'daki tanklar eskisi gibi (tek kişilik 40, online 14).
+
+### Faz 3: telsiz tarzı öldürme bildirimleri (aynı yedek dal)
+
+- Öldürme bildirimleri sağ üstten **sola, ekranın ortasına yakın** bir panele taşındı. Yarı saydam koyu şerit, telsiz yazısı gibi eşit aralıklı harfler, telefonda küçülür.
+- Her satır **3 saniye** görünür, alt alta dizilir, üst üste binmez (online'da en çok 4, düşük ayarda 2; tek kişilikte 3 satır).
+- Online satırları sunucunun gönderdiği ölüm olayından yazılır: `[KIRMIZI] Ahmet, Mehmet tarafından KELEŞ ile öldürüldü.`, `[MAVİ] Can, patlama sonucu öldü.`, `[MAVİ] Burak, araç çarpması sonucu öldü.`, mayın, gaz ve el bombası ayrı yazılır. Köşeli parantezdeki ad, ölenin kol bandajı rengidir ve o renkte yazılır. Bayılmalar da aynı biçimde.
+- **Ekip elendi:** online'da bir ekibin oyundaki herkes düşünce bir kez `[TELSİZ] KIRMIZI EKİP TAMAMEN ELENDİ!` çıkar. Bilgi sunucunun oda listesinden okunur, aynı ekip için tekrar çıkmaz. Botlu ekipler için çıkmaz (botlar sunucuda değil).
+- Tek kişilik modlarda botların ölümü `[DÜŞMAN] kaplan34, senin tarafından SAR 109T ile öldürüldü.` biçiminde yazar.
+
 ## Yapılanlar (hepsi denenmedi)
 
 1. **Takım bandanası yalnız sol kolda.** Sağ koldaki bant kalktı. Kaskta ve sağ kol teçhizatında takım rengi yok.

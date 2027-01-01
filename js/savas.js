@@ -14,6 +14,11 @@ import { bant, bantAdi } from './ekip.js';
 const N = Net.N, $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const YER = { fab: 'Dokuma fabrikası', liman: 'Karaburun Limanı', gecit: 'Karageçit', tasova: 'Deşdiğin', konya: 'Konya' };
 const SIL = { smg: 'SAR 109T', keles: 'KELEŞ', piyade: 'MPT-76', shotgun: 'ESCORT', sniper: 'BORA-12', pistol: 'Canik TP9', knife: 'bıçak', arac: 'araç', bomba: 'el bombası', gaz: 'gaz', mayin: 'mayın' };
+/* 1 Oca: telsiz satırı: ölenin ekip rengi, ölen, öldüren, silah ya da ölüm şekli. Veri sunucunun ölüm olayından gelir */
+const PAT = new Set(['bomba', 'mayin', 'gaz']), ekTag = id => { const t = N.tm.get(id); return t ? { tg: bantAdi(t).toLocaleUpperCase('tr'), tc: bant(t).startsWith('linear') ? undefined : bant(t) } : {}; };
+function tlz(m, bay) { const o = ad(m.peer), by = m.by && m.by !== m.peer ? (m.by === N.me ? 'senin' : ad(m.by)) : '', sl = SIL[m.w], fiil = bay ? 'bayıltıldı' : 'öldürüldü', ol = bay ? 'bayıldı' : 'öldü'; let y;
+  if (m.w === 'arac') y = by ? `${o}, ${by} tarafından araçla ezildi.` : `${o}, araç çarpması sonucu ${ol}.`; else if (PAT.has(m.w)) y = by ? `${o}, ${by} tarafından ${m.w === 'mayin' ? 'mayınla' : m.w === 'gaz' ? 'gazla' : 'el bombasıyla'} ${fiil}.` : `${o}, patlama sonucu ${ol}.`; else if (by) y = `${o}, ${by} tarafından${sl ? ` ${sl} ile` : ''} ${fiil}.`; else if (m.by && m.by === m.peer) y = `${o}, kendi ${sl || 'silahıyla'} ${ol}.`; else y = `${o} ${ol}.`;
+  return { y: y.replace(/^Sen, (.*) öldürüldü\.$/, 'Sen, $1 öldürüldün.').replace(/^Sen, (.*) bayıltıldı\.$/, 'Sen, $1 bayıltıldın.').replace(/^Sen öldü\.$/, 'Öldün.').replace(/^Sen bayıldı\.$/, 'Bayıldın.'), ...ekTag(m.peer) }; }
 let X, G; export const S = { ek: false, seed: 0, akis: [], bas: 0, iz: null, izN: 0, son: null, mesgul: false };
 export const pvp = () => N.pvp && G?.mode === 'online';
 export const uste = () => G.state === 'lobi'; // bekleme alanı açık mı
@@ -118,9 +123,11 @@ export function izleAdim() {
   const P = G.P; if (P.dt < (S.kut ? 1.1 : S.elen ? 1.6 : 3.2)) return true; const kz = S.kut && N.kut > 0 ? N.kut : 0, d = (S.elen || kz ? [...N.peers.values()].filter(p => kz ? N.tm.get(p.id) === kz : !N.dost(p)) : dostlar()).filter(p => p.fr && !p.down && !p.fr.dead && performance.now() - p.seen < 4000);
   if (!S.iz || !d.includes(S.iz)) S.iz = d[S.izN % Math.max(1, d.length)] || null; if (S.iz) { P.izP = S.iz.fr.o.position; X.obj(`${S.iz.name}${S.elen ? ` (ekip ${N.tm.get(S.iz.id)})` : ''} izleniyor${d.length > 1 ? (X.touch ? ', değiştirmek için dokun' : ', değiştirmek için tıkla') : ''}`); } else P.izP = null; return !!S.iz;
 }
+/* 1 Oca: bir ekibin oyunda olan herkesi düşünce bir kez telsiz: KIRMIZI EKİP TAMAMEN ELENDİ! Durum sunucunun oda listesinden okunur */
+function elenKontrol(L) { if (!pvp() || !L?.pl || L.st !== 'oyun') return; if (S.elS !== L.seed) { S.elS = L.seed; S.elT = new Set(); S.elG = new Set(); } const v = new Map(); for (const p of L.pl) { if (!p[3]) continue; const t = p[2]; if (!v.has(t)) v.set(t, 0); if (p[4]) v.set(t, v.get(t) + 1); S.elG.add(t); } if (v.size < 2) return; for (const [t, n] of v) if (!n && !S.elT.has(t)) { S.elT.add(t); const c = bant(t); S.akis.push({ y: `${bantAdi(t).toLocaleUpperCase('tr')} EKİP TAMAMEN ELENDİ!`, tg: 'TELSİZ', tc: c.startsWith('linear') ? undefined : c, el: 1, t: 3 }); } }
 // her karede: bayılma, izleme ve raund arası
 export function adim(dt) {
-  const P = G.P, L = N.lobi; for (let i = S.akis.length - 1; i >= 0; i--) if ((S.akis[i].t -= dt) <= 0) S.akis.splice(i, 1); if (Mac.aktif()) { P.izP = null; return Mac.adim(); } if (!P.dead || G.over || !L) { P.izP = null; if (S.iz) { S.iz = null; } return; }
+  const P = G.P, L = N.lobi; for (let i = S.akis.length - 1; i >= 0; i--) if ((S.akis[i].t -= dt) <= 0) S.akis.splice(i, 1); elenKontrol(L); if (Mac.aktif()) { P.izP = null; return Mac.adim(); } if (!P.dead || G.over || !L) { P.izP = null; if (S.iz) { S.iz = null; } return; }
   if (Bayil.adim(dt)) return; if (!G.ac) { if (L.st === 'oyun' && !izleAdim()) X.obj(L.ara ? 'Yeni raund başlıyor' : 'Raundun bitmesi bekleniyor'); return; }
   if (P.dt < 3.2) return; const sag = (L.pl || []).some(p => p[2] === N.takim && p[3] && p[4] && p[0] !== N.me);
   if (!sag) { // ekip tamamen düştü: savaş sürüyorsa rakipler izlenir
@@ -150,8 +157,8 @@ export function init(x) {
   N.onLobi = m => { if (G.state === 'lobi') { ciz(); basla(); } };
   N.onMsg = t => { if (G.state === 'play') X.amm(t); else { $('lbD').textContent = t; msY = t; msT = performance.now() + 5000; if (G.state === 'lobi') $('usD').textContent = t; } };
   N.onRaund = raund;
-  N.onBay = m => { const sl = SIL[m.w] ? ` (${SIL[m.w]})` : ''; S.akis.push({ y: m.by === N.me ? `${ad(m.peer)} oyuncusunu bayılttın${sl}` : m.by ? `${ad(m.by)}, ${m.peer === N.me ? 'seni' : ad(m.peer) + ' oyuncusunu'} bayılttı${sl}` : `${m.peer === N.me ? 'Bayıldın' : ad(m.peer) + ' bayıldı'}${sl}`, t: 6, b: m.peer === N.me || m.by === N.me }); if (m.by === N.me && G.state === 'play') X.amm(`${ad(m.peer)} bayıldı`); else if (m.peer !== N.me && G.state === 'play' && N.dost(m.peer)) X.radio(`${ad(m.peer)} yerde. Yanına gidip kaldırabilirsin.`); };
-  N.onKill = m => { if (Mac.kip() && !m.mac) return; if (m.peer === N.me && G.P?.bay) Bayil.dus(m.by, m.w, 1); const sl = SIL[m.w] ? ` (${SIL[m.w]})` : '', e = m.by === N.me ? `${ad(m.peer)} oyuncusunu vurdun${sl}` : m.by ? (m.peer === N.me ? `${ad(m.by)} seni vurdu${sl}` : `${ad(m.by)}, ${ad(m.peer)} oyuncusunu vurdu${sl}`) : m.peer === N.me ? `Saf dışı kaldın${sl}` : `${ad(m.peer)} saf dışı${sl}`; S.akis.push({ y: e, t: 6, b: m.peer === N.me || m.by === N.me }); if (m.by === N.me && m.peer !== N.me && G.state === 'play') { G.s.kills++; X.amm(`${ad(m.peer)} etkisiz`); } };
+  N.onBay = m => { S.akis.push({ ...tlz(m, 1), t: 3, b: m.peer === N.me || m.by === N.me }); if (m.by === N.me && G.state === 'play') X.amm(`${ad(m.peer)} bayıldı`); else if (m.peer !== N.me && G.state === 'play' && N.dost(m.peer)) X.radio(`${ad(m.peer)} yerde. Yanına gidip kaldırabilirsin.`); };
+  N.onKill = m => { if (Mac.kip() && !m.mac) return; if (m.peer === N.me && G.P?.bay) Bayil.dus(m.by, m.w, 1); S.akis.push({ ...tlz(m, 0), t: 3, b: m.peer === N.me || m.by === N.me }); /* 1 Oca: sunucunun gönderdiği ölüm olayından telsiz satırı, 3 sn */ if (m.by === N.me && m.peer !== N.me && G.state === 'play') { G.s.kills++; X.amm(`${ad(m.peer)} etkisiz`); } };
   N.onEnd = m => { if (Mac.kip()) { if (G.state === 'lobi') ciz(); return; } if (S.bas) { S.bekSon = m; return; } S.son = m; if (G.state === 'lobi') return ciz(); if (!pvp() || G.over) return; const w = m.win === N.takim && m.win > 0; G.P.gr = 1e9; X.later(S.kut ? .05 : 1.4, () => { if (!G.over) X.finish(w); }); };
   N.onZafer = m => { if (Mac.kip() || S.bas || !pvp() || G.state !== 'play') return; S.iz = null; kutla(m.win, clamp(+m.ms || 5000, 500, 9000)); };
   N.onKop = () => { if (pvp() && G.state === 'play') X.radio('Bağlantı koptu, yeniden deneniyor.'); };
