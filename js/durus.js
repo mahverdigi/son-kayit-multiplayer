@@ -89,9 +89,14 @@ export function yaraKam(dt, ey) {
   const P = G.P, b = P.bay.y || {}, t = b.t || 0, d = b.d || 0; P.dt = Math.min(P.dt + dt, 3); X.LU.desat.value = .25 + .4 * kis(1 - P.bay.t / 60, 0, 1); P.roll = ez(P.roll, Math.sin(t * 1.25) * .075 + Math.sin(t * .53 + 2) * .05 + .06 * d, 5, dt); P.shy += (Math.sin(t * 1.9) * .0011 - .0016 * d) * X.SET.shake; return ey + Math.sin(t * 2.5) * .014 - .05 * Math.max(0, Math.sin(t * 3.1)) * kis(P.speed / .4, 0, 1);
 }
 // ekip arkadaşı yaralı: en yakın dosta doğru gıdım gıdım yürür, yanına varınca diz çöküp bekler
+/* 1 Oca: yakında çatışan düşman varken yaralı, düşmanın göremediği yakın bir yere sürünür; bir ekip arkadaşı kaldırıyorsa kıpırdamaz */
+const ST = new V3(), SQ = new V3();
+function siperBul(e, d) { const p = e.o.position, g = d.eye || d.o.position; let b = null, bs = 1e9; for (let i = 0; i < 10; i++) { const q = G.W.randomNear(p, 1.2, 7); if (!q) continue; if (G.W.los(SQ.set(g.x, g.y, g.z), ST.set(q.x, q.y + .5, q.z))) continue; const s = q.distanceTo(p); if (s < bs) { bs = s; b = q.clone(); } } return b; }
 export function dostGit(e, dt) {
-  const P = G.P, p = e.o.position, s = e.yr ??= {}, r = P.rev?.m === e; s.kal = r ? 1 : 0; e.kaldir = r ? kis(1 - P.rev.t / 2.6, 0, 1) : 0; const dx = P.pos.x - p.x, dz = P.pos.z - p.z, l = Math.hypot(dx, dz), git = !e.kal && !r && !P.dead && !P.arac && !P.heli && l > 1.5 && l < 45;
-  if ((e.yT = (e.yT || 0) - dt) <= 0) { e.yT = rnd(1.4, 2.2); if (git && e.heavy()) e.goto(P.pos.clone()); } if (!git) e.path = []; const k = yaraAdim(s, dt, git); e.yaraD = s.d; if (s.z && !s.zO && l < 25) Snd.play('i_body', { g: .5, r: .8, pos: p.clone(), wet: .3 }); s.zO = s.z; yaraIz(e, dt, l);
+  const P = G.P, p = e.o.position, s = e.yr ??= {}, ku = e.kurtaran?.kurM === e && e.kurtaran.kurK > 0 && !e.kurtaran.dead, r = P.rev?.m === e || ku; s.kal = r ? 1 : 0; e.kaldir = P.rev?.m === e ? kis(1 - P.rev.t / 2.6, 0, 1) : ku ? kis(e.kurtaran.kurK / 5, 0, 1) : 0;
+  const tD = (e.thT = (e.thT || 0) - dt) <= 0 ? (e.thT = .7, e.th = G.E.find(x => !x.dead && x.st === 'combat' && x.o.position.distanceTo(p) < 40) || null) : e.th; if (tD && !tD.dead && !r && P.pos.distanceTo(p) > 6) { if (!e.sip || (e.sipT -= dt) <= 0) { e.sipT = 3.5; e.sip = siperBul(e, tD); } } else e.sip = null;
+  const H = e.sip || P.pos, dx = H.x - p.x, dz = H.z - p.z, l = Math.hypot(dx, dz), git = !e.kal && !r && !P.dead && !P.arac && !P.heli && l > (e.sip ? .5 : 1.5) && l < 45;
+  if ((e.yT = (e.yT || 0) - dt) <= 0) { e.yT = rnd(1.4, 2.2); if (git && e.heavy()) e.goto(H.clone()); } if (!git) e.path = []; const k = yaraAdim(s, dt, git); e.yaraD = s.d; if (s.z && !s.zO && l < 25) Snd.play('i_body', { g: .5, r: .8, pos: p.clone(), wet: .3 }); s.zO = s.z; yaraIz(e, dt, l);
   return [git && e.path.length ? e.yaw + Math.sin(s.t * 1.1) * .1 : Math.atan2(dx, dz) + Math.sin(s.t * .6) * .35, git ? YHIZ * k : 0];
 }
 export function yaraIz(e, dt, l) { if ((e.kiT = (e.kiT ?? .4) - dt * (e.spd > .1 ? 1 : .2)) > 0) return; e.kiT = rnd(.55, 1.1); if (l < 40 && G.blood !== false) G.fx.drops(e.o.position, null, 1, .14); }

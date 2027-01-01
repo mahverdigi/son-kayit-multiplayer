@@ -28,6 +28,7 @@ export class Mate extends Enemy {
   brain(dt, d, dirP, want) {
     const G = this.G, P = G.P, pos = this.o.position; let sp = 0, aim = false; if (this.st === 'bound') return this.out(Math.atan2(P.pos.x - pos.x, P.pos.z - pos.z), 0, false); if (this.st === 'down') { this.crouch = false; const q = dostGit(this, dt); return this.out(q[0], q[1], false); }
     const dx = P.pos.x - pos.x, dz = P.pos.z - pos.z, dp = Math.hypot(dx, dz) || .01, hot = G.t - this.cT < 3.5;
+    { const kr = this.kurtar(dt, hot); if (kr) return kr; } /* 1 Oca: yaralı ekip arkadaşını kaldırma */
     if (this.sees && this.tgt) { aim = true; want = dirP; this.cT = G.t; if (G.loud && !(this.reload > 0) && this.seenT > .35 + Math.min(.6, d * .025)) this.fireAt(dt, d); }
     else if (hot && this.know) { aim = true; want = Math.atan2(this.know.x - pos.x, this.know.z - pos.z); }
     if (this.reload > 0 && (this.reload -= dt) <= 0) this.mag = this.w.mag; if (!hot && this.mag < this.w.mag * .4 && !(this.reload > 0)) this.reload = 2.2;
@@ -46,6 +47,19 @@ export class Mate extends Enemy {
     // oyuncuya yol ver
     if (dp < .78 && !P.dead) { const k = (.78 - dp) / dp; pos.x -= dx * k; pos.z -= dz * k; G.W.slide(pos, .28); }
     return this.out(want, sp, aim && !this.civ);
+  }
+  // 1 Oca: yaralı ekip arkadaşına en yakın sağlam arkadaş gider (hepsi birden koşmaz). Ateş altındayken önce çatışır, sakinleşince gidip 5 sn'de kaldırır
+  kurtar(dt, hot) {
+    const G = this.G, pos = this.o.position, ok = q => q && q.st === 'down' && !q.dead && !q.civ && G.P.rev?.m !== q;
+    if (this.civ || this.st !== 'mate' || this.reload > 0 || G.P.dead && G.mode === 'online') { this.kurM = null; this.kurK = 0; return null; }
+    let m = this.kurM; if (!ok(m)) { this.kurM = null; this.kurK = 0; m = null; if ((this.kuT = (this.kuT || 0) - dt) > 0) return null; this.kuT = .5;
+      for (const q of G.M) { if (!ok(q)) continue; const k = q.kurtaran; if (k && k !== this && !k.dead && k.st === 'mate' && k.kurM === q) continue; const d = q.o.position.distanceTo(pos); if (d > 40) continue; let en = true; for (const o of G.M) if (o !== this && !o.civ && !o.dead && o.st === 'mate' && o.o.position.distanceTo(q.o.position) < d - .5) { en = false; break; } if (en) { m = q; break; } }
+      if (!m) return null; this.kurM = m; m.kurtaran = this; this.say(`${m.name}, geliyorum!`, 8); }
+    if (hot || this.sees) { this.kurK = 0; return null; }
+    const p = m.o.position, d = Math.hypot(p.x - pos.x, p.z - pos.z), yon = Math.atan2(p.x - pos.x, p.z - pos.z);
+    if (d > 1.3) { if ((this.kgT = (this.kgT || 0) - dt) <= 0 && this.heavy()) { this.kgT = rnd(.7, 1.1); this.goto(p.clone()); } this.kurK = 0; this.crouch = false; return this.out(yon, this.path.length ? 3.3 : 1.3, false); }
+    this.path = []; this.crouch = true; this.kurK = (this.kurK || 0) + dt; if (this.kurK >= 5) { m.revive(); m.kurtaran = null; this.kurM = null; this.kurK = 0; this.say(`Kalk ${m.name}, seni tuttum!`, 6); }
+    return this.out(yon, 0, false);
   }
   fireAt(dt, d) {
     if (this.cd > 0 || this.flinch > 0 || !this.tgt) return; const G = this.G, w = this.w, tp = this.tgt, a = this.eye, p = this.o.position; if (Math.abs(angd(Math.atan2(tp.pos.x - p.x, tp.pos.z - p.z) - this.yaw)) > .22) return;

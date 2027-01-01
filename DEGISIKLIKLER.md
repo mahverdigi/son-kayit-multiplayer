@@ -33,6 +33,24 @@ Her fazdan önce GitHub'da yedek dal alındı. Sunucuya ve Render'a dokunulmadı
 - **Ekip elendi:** online'da bir ekibin oyundaki herkes düşünce bir kez `[TELSİZ] KIRMIZI EKİP TAMAMEN ELENDİ!` çıkar. Bilgi sunucunun oda listesinden okunur, aynı ekip için tekrar çıkmaz. Botlu ekipler için çıkmaz (botlar sunucuda değil).
 - Tek kişilik modlarda botların ölümü `[DÜŞMAN] kaplan34, senin tarafından SAR 109T ile öldürüldü.` biçiminde yazar.
 
+### Faz 4: helikopter ve uçakta iç/dış kamera (yedek dal: yedek-1ocak-faz4)
+
+- Uçulabilen helikopterlerde (T129 ATAK, T625 Gökbey) ve Kartal uçağında koltuktayken **V** tuşu (telefonda şarjör düğmesi) kamerayı değiştirir: **kokpit** (pilotun göz hizası; iki helikopterin kokpitinde gösterge paneli, konsol ve kumanda kolları zaten vardı) ya da **dış kamera** (taşıtın arkasından, baktığın yöne göre döner).
+- Geçiş yumuşak (yaklaşık yarım saniye), kumanda iki görünümde aynı. Dış kamera yerin altına girmez. Yalnız senin ekranını değiştirir, online'da başkasının gördüğünü bozmaz.
+- İlk binişlerde ekranda kısa bir "Kamera: V" ipucu çıkar.
+
+### Faz 5: botlar yaralı arkadaşını kaldırır, yaralı siper arar
+
+- Ekip botlarından biri yere düşünce ona **en yakın sağlam bot** gider, öteki botlar işine devam eder ("…, geliyorum!"). Çatışma sürüyorsa önce çatışır, ateş kesilince yanına gidip çömelir ve 5 saniyede kaldırır ("Kalk …, seni tuttum!"). Sen kaldırıyorsan bot karışmaz.
+- Yaralı bot, yakında çatışan düşman varken ve sen uzaktaysan düşmanın göremediği 7 metre içindeki bir yere sürünür; kaldırılırken kıpırdamaz. Yol bulma oyunun kendi yol sistemiyle, duvarın içinden geçmez.
+- **Sınır:** bu, tek kişilik modlardaki (Görev Timi, Deşdiğin, Konya) senin ekip botların için. Düşman botlarının birbirini kaldırması ve online botlar yapılmadı; online botları sunucu yönetiyor.
+
+### Faz 6: paraşüt ve yüzme
+
+- **Paraşüt:** kanopi açılırken şişerek büyür, sağa sola dönerken o yana yatar, rüzgârda hafifçe salınır; hafif bir rüzgâr seni yana sürükler. Yere 4 metre kala ileri basılıysa süzülme yavaşlar, iniş yumuşar. İnince kanopi yere çöker. Online'da başkasının kanopisi de şişer ve dönüşte yatar.
+- **Yüzme:** yüzerken göz suya yaklaşır, kulaç ritminde hafifçe iner kalkar ve yana yatar, kulaç sesi gelir.
+- **Yapılmayan:** ekranda görünen yüzen kollar, paraşüt iplerini tutan kollar, iskelet animasyonu. Bunlar karakter modeline yeni hareket çizmeyi istiyor; bu ortamda oyun açılamadığı için görmeden yapmadım.
+
 ## Yapılanlar (hepsi denenmedi)
 
 1. **Takım bandanası yalnız sol kolda.** Sağ koldaki bant kalktı. Kaskta ve sağ kol teçhizatında takım rengi yok.
