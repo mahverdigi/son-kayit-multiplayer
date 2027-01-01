@@ -13,7 +13,7 @@ import { geriKur, EN_GOVDE } from './geri.js';
 const VERSION = 6;
 const VICTORY = 5e3; // son rakip düşünce oyun bu kadar daha sürer, kazananlar kutlar
 const PORT = process.env.PORT || 3000;
-const COOP_MAX = 8, SMALL_MAX = 8, BIG_MAX = 40, TEAM_MAX = 4, BIG_TEAMS = 20, LANDINGS = 20, HUGE_MAX = 200, HUGE_TEAMS = 50, HUGE_FULL_WAIT = 45e3; // 1 Oca: Konya savaşı 200 kişi (50 ekip), Deşdiğin 40 kişi (en çok 10 ekip dolar); dolu oda: herkes haritayı yükleyebilsin
+const COOP_MAX = 8, SMALL_MAX = 8, BIG_MAX = 40, TEAM_MAX = 4, BIG_TEAMS = 20, LANDINGS = 20, HUGE_MAX = 160, HUGE_TEAMS = 50, HUGE_FULL_WAIT = 45e3; // 1 Oca: Konya savaşı 160 kişi (en çok 50 ekip), Deşdiğin 40 kişi (en çok 10 ekip dolar); dolu oda: herkes haritayı yükleyebilsin
 const TANK_MERMI = 3; // 1 Oca: Deşdiğin savaşında bir tank bir oyunda en çok 3 top atar, fazlası öteki oyunculara gönderilmez
 const ROUNDS = 3, ROUND_TIME = 180e3, ROUND_BREAK = 6e3, LANDING_WAIT = 42e3, TICK = 100;
 const QUICK_WAIT = 40e3, HUGE_WAIT = 120e3, OPEN_WAIT = 180e3, FULL_WAIT = 6e3; // kendiliğinden başlama: rastgele Deşdiğin 40 sn, rastgele Konya 120 sn, elle kurulan şifresiz oda 3 dk, dolu oda hemen // kendiliğinden başlama: rastgele oda, elle kurulan şifresiz oda, dolu oda
@@ -61,8 +61,8 @@ const teamCount = room => new Set([...room.players.values()].map(p => p.team)).s
 const ready = room => room.players.size > 0 && (room.bot || teamCount(room) >= 2);
 // şifresiz odada geri sayım: başlayabilecek duruma gelince işler, biri çıkıp yetersiz kalınca durur
 function clock(room) {
-  if (!room.pvp) return; if (room.st !== 'bekleme' || room.pass || !ready(room)) { room.at = 0; return; }
-  const now = Date.now(); if (!room.at) room.at = now + (!room.quick ? OPEN_WAIT : room.huge ? HUGE_WAIT : QUICK_WAIT); // 1 Oca (Faruk): rastgele odada Konya 120 sn, Deşdiğin 40 sn; elle kurulan oda 3 dk (kuran istediği an başlatır); dolmayan yer botla dolar
+  if (!room.pvp) return; if (room.st !== 'bekleme' || room.pass || !ready(room)) { room.at = 0; room.bg = 0; return; }
+  const now = Date.now(); if (!room.at) room.a0 = now, room.at = now + (!room.quick ? OPEN_WAIT : room.huge ? HUGE_WAIT : QUICK_WAIT); // 1 Oca (Faruk): rastgele odada Konya 120 sn, Deşdiğin 40 sn; elle kurulan oda 3 dk (kuran istediği an başlatır); dolmayan yer botla dolar
   if (room.players.size >= room.max) room.at = Math.min(room.at, now + (room.huge ? HUGE_FULL_WAIT : FULL_WAIT));
 }
 // başlamaya en yakın şifresiz oda; geri sayımı olmayanlarda en kalabalık olan
@@ -125,7 +125,7 @@ async function menuIsle(m, d) {
 
 const lobby = room => ({
   type: 'lobby', st: room.st, owner: room.owner, big: room.big, max: room.max, tk: room.teams, lzn: room.lands, seed: room.seed, el: room.st === 'oyun' ? Date.now() - (room.big ? room.t0 : room.rt) : 0,
-  sc: room.sc, rs: room.rs, rd: room.rd, son: ROUNDS, ara: room.ara ? Math.max(0, room.ara - Date.now()) : 0, sure: ROUND_TIME, lz: room.lz, bot: room.bot ? 1 : 0, bots: room.bots, sif: room.pass ? 1 : 0, quick: room.quick ? 1 : 0, sn: room.at ? Math.max(0, room.at - Date.now()) : null,
+  sc: room.sc, rs: room.rs, rd: room.rd, son: ROUNDS, ara: room.ara ? Math.max(0, room.ara - Date.now()) : 0, sure: ROUND_TIME, lz: room.lz, bot: room.bot ? 1 : 0, bots: room.bots, sif: room.pass ? 1 : 0, quick: room.quick ? 1 : 0, sn: room.at ? Math.max(0, room.at - Date.now()) : null, bg: room.bot && room.st === 'bekleme' ? Math.min(room.bg | 0, room.max - room.players.size) : 0,
   pl: [...room.players.values()].map(p => [p.id, p.name, p.team, p.in ? 1 : 0, p.alive ? 1 : 0, p.kills, p.deaths, p.dw ? 1 : 0, p.hk ? 1 : 0])
 });
 // kalabalık odada liste uzundur: değişiklikler biriktirilir, herkese yalnız değişen satırlar gider
@@ -146,11 +146,18 @@ function duyar(room, a, b) {
 }
 
 // p yoksa geri sayım bitmiştir
+// 1 Oca (Faruk): botlu odada bekleme süresince botlar da gerçek oyuncu gibi birer ikişer odaya girer; süre bitmeden oda tam görünür
+function botGir(room) {
+  if (!room.bot || !room.at || !room.a0) { if (room.bg) { room.bg = 0; tell(room); } return; }
+  const bos = room.max - room.players.size, now = Date.now(), f = Math.min(1, (now - room.a0) / Math.max(1, (room.at - room.a0) * .9)), hedef = Math.floor(bos * f), b0 = room.bg | 0; let b = Math.min(b0, bos);
+  if (b < hedef && Math.random() < .75) b = Math.min(hedef, b + 1 + Math.floor(Math.random() * Math.max(1, Math.min(4, (hedef - b) / 2))));
+  if (f >= 1 || room.at - now < 3500) b = bos; if (b !== b0) { room.bg = b; tell(room); }
+}
 function startMatch(room, p) {
   if ((p && p.id !== room.owner) || room.st !== 'bekleme') return;
   const teams = new Set([...room.players.values()].map(q => q.team));
   if (!ready(room)) { if (p) send(p.ws, { type: 'msg', text: 'Başlamak için en az iki ekip gerekli.' }); return; }
-  karistir(room); room.at = 0; room.bots = room.bot ? Math.max(0, room.max - room.players.size) : 0; // 1 Oca (Faruk): botlu odada botlar odayı her zaman tam doldurur (Konya 200, Deşdiğin 40); gerçek oyuncu geldikçe bot azalır, gerçek oyuncu hiç reddedilmez
+  karistir(room); room.at = 0; room.bg = 0; room.bots = room.bot ? Math.max(0, room.max - room.players.size) : 0; // 1 Oca (Faruk): botlu odada botlar odayı her zaman tam doldurur (Konya 160, Deşdiğin 40); gerçek oyuncu geldikçe bot azalır, gerçek oyuncu hiç reddedilmez
   room.st = 'oyun'; room.tkM = new Map(); room.seed = 1 + Math.floor(Math.random() * 2e9); room.t0 = Date.now(); room.sc = [0, 0]; room.lz = {}; room.kv.clear(); room.n = teams.size;
   room.rd = room.big ? 0 : 1; room.rs = [0, 0]; room.rt = room.t0; room.ara = 0; room.zf = 0;
   for (const q of room.players.values()) { q.in = q.alive = true; q.dw = null; q.kills = q.deaths = 0; q.data = null; }
@@ -251,6 +258,7 @@ setInterval(() => { for (const room of rooms.values()) if (room.pvp) flush(room)
 setInterval(() => {
   for (const room of rooms.values()) {
     if (room.st === 'bekleme' && room.at && Date.now() >= room.at) startMatch(room);
+    else if (room.st === 'bekleme') botGir(room);
     if (room.st !== 'oyun' || room.zf) continue; const el = Date.now() - room.t0;
     if (!room.big) { // süre dolarsa ayakta daha çok kişisi olan ekip raundu alır
       if (room.ara) { if (Date.now() >= room.ara) nextRound(room); } else if (Date.now() - room.rt >= ROUND_TIME) { const a = standing(room, 1), b = standing(room, 2); endRound(room, a === b ? 0 : a > b ? 1 : 2); }

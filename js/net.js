@@ -5,7 +5,7 @@ import { Enemy } from './enemy.js';
 import { makeGun, setupHold, poseSave, poseRestore, rotW, ekipLook, maskeTak } from './people.js';
 import { tasi, tasiGizle } from './canta.js';
 import * as Snd from './sound.js';
-import { EKIP } from './ekip.js'; import * as Dur from './durbun.js'; import { ag as durusAg, yaraPoz, yaraIz } from './durus.js'; import { son, seyrek } from './hareket.js';
+import { EKIP } from './ekip.js'; import { BOT_ADLARI } from './bot-adlari.js'; import * as Dur from './durbun.js'; import { ag as durusAg, yaraPoz, yaraIz } from './durus.js'; import { son, seyrek } from './hareket.js';
 const V3 = T.Vector3, KIND = ['smg', 'shotgun', 'pistol', 'sniper', 'keles', 'piyade'], RPM = { smg: .078, shotgun: .8, pistol: .13, sniper: 1.3, keles: .1, piyade: .17, knife: .5 }, SND = { smg: 'smg', shotgun: 'shotgun', pistol: 'pistol', sniper: 'sniper', keles: 'keles', piyade: 'piyade', knife: 'pistol' }, MAX = 119, CIZ = matchMedia('(pointer:coarse)').matches ? 14 : 24; // odada en çok kişi; aynı anda en çok kaç kişi çizilir
 const wait = ms => new Promise(r => setTimeout(r, ms)), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), angd = a => Math.atan2(Math.sin(a), Math.cos(a)), num = (v, a, b, d = 0) => typeof v === 'number' && Number.isFinite(v) ? clamp(v, a, b) : d;
 const v1 = new V3();
@@ -38,6 +38,9 @@ export const cleanName = s => typeof s === 'string' ? s.replace(/[^\p{L}\p{N} ._
 let ns = null, seq = 0;
 // bot takımları, savaş başlarken boş kalan ekip numaralarını sırayla alır: herkes aynı listeden hesaplar, biri çıkınca değişmez
 let bS = -1, bL = []; const botListe = L => { if (!L || L.seed === bS || L.st !== 'oyun') return; bS = L.seed; N.kisi0 = [(L.pl || []).filter(p => p[3]).length, L.bots | 0]; const u = new Set((L.pl || []).filter(p => p[3]).map(p => p[2])); bL = []; for (let i = 1; i <= EKIP.length; i++) if (!u.has(i)) bL.push(i); };
+// 1 Oca: bekleme alanında odaya giren botlar (L.bg): gerçek oyuncuların kullanmadığı ekiplere dörder dörder dizilir, adları oda koduna göre herkeste aynıdır
+const botAdListe = R => { const l = BOT_ADLARI.filter(a => !/^(bükrek|bukrek|sero)$/i.test(a)); for (let i = l.length - 1; i > 0; i--) { const j = R() * (i + 1) | 0; [l[i], l[j]] = [l[j], l[i]]; } return l; };
+let lbK = '', lbA = []; export const lobiBotlar = L => { const n = L?.bg | 0; if (!n) return []; const k = String(N.code || ''); if (lbK !== k) { lbK = k; let sd = 7; for (const c of k) sd = (sd * 31 + c.charCodeAt(0)) % 2147483647; const R = () => (sd = sd * 16807 % 2147483647) / 2147483647; lbA = botAdListe(R); } const u = new Set((L.pl || []).map(p => p[2])), al = new Set((L.pl || []).map(p => String(p[1]).toLocaleLowerCase('tr'))), tk = [], r = []; for (let i = 1; i <= Math.min(EKIP.length, L.tk || EKIP.length) && tk.length * 4 < n; i++) if (!u.has(i)) tk.push(i); const ad = lbA.filter(a => !al.has(a.toLocaleLowerCase('tr'))); for (let i = 0; i < n && tk.length; i++) r.push([ad[i % ad.length] + (i >= ad.length ? String(i / ad.length | 0) : ''), tk[Math.min(tk.length - 1, i / 4 | 0)]]); return r; };
 export const botEkip = g => { botListe(N.lobi); return bL[g % Math.max(1, bL.length)] || g + 1; };
 
 // Bağımsız WebSocket odası: Claude/host hesabına bağlı değildir.

@@ -113,8 +113,8 @@ async function kur() {
 // ekibin helikopteri: ilk görüldüğünde gelir
 function helAl(t) { let v = A.he.get(t); if (v) return v; const h = Acik.helYeni(), p = pist(t), g = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-PI / 2), kilM.clone()); h.w = 0; h.o.rotation.order = 'YXZ'; h.o.position.set(p.x, 0, p.z); g.position.set(p.x, .03, p.z - 2.4); g.scale.set(5.6, 1, 14.8); g.renderOrder = .8; A.o.add(h.o, g); v = { t, h, p, g, bx: { a: [p.x - 1.4, 0, p.z + TA.HEL.kuy], b: [p.x + 1.4, 2.6, p.z + TA.HEL.bur], m: 'iron' } }; A.he.set(t, v); A.W?.block(v.bx, true); return v; }
 function helSil(t) { const v = A.he.get(t); if (!v) return; v.h.o.removeFromParent(); v.g.removeFromParent(); v.g.material.dispose(); v.g.geometry.dispose(); A.W?.block(v.bx, false); A.he.delete(t); }
-// odadaki ekipler ve boş duran birkaç yedek
-function ekipler() { const l = [...new Set((N.lobi?.pl || []).filter(p => N.lobi.st !== 'oyun' || p[3] || G.state === 'lobi').map(p => p[2]))].filter(t => t > 0); for (let t = 1; l.length < 3 && t <= 20; t++) if (!l.includes(t)) l.push(t); for (const t of l) if (!A.he.has(t)) helAl(t); for (const t of [...A.he.keys()]) if (!l.includes(t)) helSil(t); }
+// odadaki ekipler ve boş duran birkaç yedek; bekleme alanına giren botların ekipleri de boş pistlerde helikopterine biner
+function ekipler() { const l = [...new Set((N.lobi?.pl || []).filter(p => N.lobi.st !== 'oyun' || p[3] || G.state === 'lobi').map(p => p[2]))].filter(t => t > 0); { const dol = new Set(l.map(t => (ekipNo(t) - 1) % 20)); for (const b of N.lobi?.st === 'oyun' ? [] : Net.lobiBotlar(N.lobi)) { const i = (ekipNo(b[1]) - 1) % 20; if (!l.includes(b[1]) && !dol.has(i)) { dol.add(i); l.push(b[1]); } } } for (let t = 1; l.length < 3 && t <= 20; t++) if (!l.includes(t)) l.push(t); for (const t of l) if (!A.he.has(t)) helAl(t); for (const t of [...A.he.keys()]) if (!l.includes(t)) helSil(t); }
 
 // ================= SAHNE DEĞİŞİMİ =================
 const KALAN = o => o.isCamera || o.isLight || o.userData.us || o.userData.fxKeep || o === G.scene.userData.gok;

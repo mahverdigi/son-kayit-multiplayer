@@ -54,7 +54,7 @@ Her fazdan önce GitHub'da yedek dal alındı. Sunucuya ve Render'a dokunulmadı
 ### Sunucu (1 Ocak, Faruk'un onayıyla; yedek dal: yedek-1ocak-sunucu)
 
 - **Oda sınırı sunucuda:** Konya savaşı 200 kişi (50 ekip, 50 iniş yeri), Deşdiğin savaşı 40 kişi. Fazlası "Oda dolu" ile reddedilir. 4'e 4 ve ortak görev eskisi gibi 8.
-- **Botlar odayı tam doldurur (Faruk'un son kuralı):** botlu odada maç başlarken boş kalan her yer botla dolar: Deşdiğin'de 1 oyuncu gelirse 39 bot, Konya'da 80 oyuncu gelirse 120 bot. Gerçek oyuncu bot yüzünden hiç reddedilmez. Botlar sunucuda değil, odayı yöneten oyuncunun telefonunda çalışır; Konya'da 190'a yakın bot o telefonu yavaşlatabilir.
+- **Botlar odayı tam doldurur (Faruk'un son kuralı):** botlu odada maç başlarken boş kalan her yer botla dolar: Deşdiğin'de 1 oyuncu gelirse 39 bot, Konya'da 40 oyuncu gelirse 120 bot. Gerçek oyuncu bot yüzünden hiç reddedilmez. Botlar sunucuda değil, odayı yöneten oyuncunun telefonunda çalışır; Konya'da 150'ye yakın bot o telefonu yavaşlatabilir.
 - **Bekleme süreleri:** rastgele başlatta Konya 120 sn, Deşdiğin 40 sn bekler; oda süreden önce dolarsa hemen başlar. Elle kurulan şifresiz oda 3 dk bekler, kuran istediği an başlatabilir.
 - **Tank mermisi sunucuda sayılır:** Deşdiğin savaşında bir tankın bir oyunda 3'ten fazla atışı öteki oyunculara gönderilmez.
 - **Ekipler:** 50 ekip için 20 yeni kol bandajı eklendi (ör. mor siyah, kırmızı mavi), renkler tekrarlanmaz.
@@ -75,6 +75,9 @@ Her fazdan önce GitHub'da yedek dal alındı. Sunucuya ve Render'a dokunulmadı
 - **Sürüm yazısı:** Online düğmesinin altında artık "sürüm 8.3 Duet" yazıyor.
 
 - **Serbest iniş her yerde:** helikopterden inerken haritada hazır numaralı yerler ve yuvarlaklar artık yok. Konya'da, Deşdiğin'de ve görev modunda haritada istediğin yere dokunursun, helikopter oraya en yakın düz ve boş yere iner. Online'da ekibin yerini lider seçer; lider seçmezse sunucunun verdiği yere inilir.
+
+- **Konya 160 kişi:** Konya odası 200 yerine 160 kişi (Faruk'un isteği, telefon yorulmasın). Ana ekran da 160 yazıyor.
+- **Bekleme alanında botlar gerçek oyuncu gibi girer:** botlu odada bekleme süresince botlar birer ikişer odaya girer, sayaç yavaş yavaş artar; sürenin sonuna doğru oda tam görünür (ör. 40/40). Botların adları ve ekipleri oyuncu listesinde görünür, herkeste aynıdır. Botların ekipleri bekleme üssünde boş pistlerde helikopterleriyle durur ve kalkışta onlar da havalanır. Bot askerler üste yürümez (telefonu yormasın).
 
 ### 1 Ocak: yapılmayanlar ve neden
 
