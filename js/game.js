@@ -320,12 +320,20 @@ function pusEl(H, dt) {
 }
 // silahsız eller: direksiyon, ya da yalnız pusula
 function elView(dt, t) {
-  const P = G.P, v = P.arac, C = (x, y, z) => new V3(x, y, z).applyQuaternion(cam.quaternion).add(cam.position); poseRestore(vmA, true); for (const n in guns) guns[n].visible = false; P.kz = P.ky = P.kx = P.kr = 0; P.draw = .5; const su = v && P.kol === 0 && v.t !== 'tank', H = P.pusA > .01 && !P.dbn ? pusEl(null, dt) : P.hk && P.heal > 0 ? Canta.el_(null, C) : null; vmA.visible = !!(su || H) && !P.dead; if (!vmA.visible) return;
+  const P = G.P, v = P.arac, C = (x, y, z) => new V3(x, y, z).applyQuaternion(cam.quaternion).add(cam.position); poseRestore(vmA, true); for (const n in guns) guns[n].visible = false; P.kz = P.ky = P.kx = P.kr = 0; P.draw = .5; const su = v && P.kol === 0 && v.t !== 'tank', H = P.pusA > .01 && !P.dbn ? pusEl(null, dt) : P.hk && P.heal > 0 ? Canta.el_(null, C) : null, yk = !su && !H && !P.dead && (P.yuz || P.para) ? (P.yuz ? 1 : 2) : 0; vmA.visible = !!(su || H || yk) && !P.dead; if (!vmA.visible) return;
   if (su) { v.m.g.getWorldQuaternion(vmA.quaternion); fw.copy(EYE).applyQuaternion(vmA.quaternion); vmA.position.copy(cam.position).sub(fw); fw.set(0, -.06, .10).applyQuaternion(vmA.quaternion); vmA.position.add(fw); } else { vmA.quaternion.copy(cam.quaternion).multiply(FLIP); vmA.position.copy(cam.position).sub(fw.copy(EYE).applyQuaternion(vmA.quaternion)); } vmA.updateMatrixWorld(true);
   if (su) direksiyonEl(vmA, v, cam, !H);
+  else if (yk) { kulac(yk, t, C); return; }
   else { armIK(vmA, 'R', C(.45, -.85, .1), C(.62, -.62, .12), 1); }
   if (H) { reach(vmA, 0, H.p); armIK(vmA, 'L', H.p, C(-.6, -.6, .05), 1, H.q); curlL(vmA, H.curl); }
 }
+/* 1 Oca: yüzerken kurbağalama kulaç: eller önde birleşir, yana açılır, göğse çekilir, yeniden uzanır. Paraşütte eller yukarıda tutamaçları tutar, dönülen yandaki el aşağı çekilir; serbest düşüşte kollar yana açık */
+const KUL = [[.05, -.30, -.56], [.34, -.33, -.38], [.13, -.44, -.20], [.05, -.30, -.56]];
+function kulac(yk, t, C) { const P = G.P;
+  if (yk === 1) { const k = Math.min(1, (P.speed || 0) / 1.2), f = t * (1.2 + k * .9) / (Math.PI * 2), ph = ((f % 1) + 1) % 1, i = Math.min(2, Math.floor(ph * 3)), u = ph * 3 - i, e = u * u * (3 - 2 * u), a = KUL[i], b = KUL[i + 1], h = .6 + .4 * k;
+    for (const s of [1, -1]) armIK(vmA, s > 0 ? 'R' : 'L', C(s * (a[0] + (b[0] - a[0]) * e) * h, a[1] + (b[1] - a[1]) * e, a[2] + (b[2] - a[2]) * e), C(s * .6, -.6, .1), 1); return; }
+  const ac = P.para?.ac, m = P.paraMx || 0, sal = Math.sin(t * 1.3) * .01;
+  for (const s of [1, -1]) { if (ac) armIK(vmA, s > 0 ? 'R' : 'L', C(s * .22, .16 + sal - .26 * Math.max(0, s * m), -.30), C(s * .55, -.2, .2), 1); else armIK(vmA, s > 0 ? 'R' : 'L', C(s * .55, .02 + sal, -.22), C(s * .5, -.5, .3), 1); } }
 // ---- hedefler (atış talimi)
 let tgm, tgg; const tgM = () => tgm ??= gearMat(0x9a9384, .8, .2), tgR = new T.CylinderGeometry(.015, .015, .8), tgG = () => { if (tgg) return tgg; const sh = new T.Shape(); sh.moveTo(-.22, 0); sh.lineTo(-.22, .55); sh.quadraticCurveTo(-.2, .68, -.09, .7); sh.absarc(0, .82, .125, Math.PI * 1.2, -Math.PI * .2, true); sh.lineTo(.09, .7); sh.quadraticCurveTo(.2, .68, .22, .55); sh.lineTo(.22, 0); return tgg = new T.ExtrudeGeometry(sh, { depth: .012, bevelEnabled: false }); };
 function target() { const g = new T.Group(), m = tgM(), b = new T.Mesh(tgG(), m); b.position.y = .75; b.castShadow = true; const r = new T.Mesh(tgR, m); r.position.y = .4; g.add(b, r); for (let i = 0; i < 20; i++) { const x = rnd(-22, 3), z = rnd(-16.5, 0); const c = G.W.cell(x, z), p = G.W.pos(c); if (p.z < 1 && p.x < 5 && Math.hypot(p.x - G.P.pos.x, p.z - G.P.pos.z) > 5 && G.W.los(cam.position, new V3(p.x, 1.3, p.z))) { g.position.copy(p); break; } } g.rotation.y = Math.atan2(G.P.pos.x - g.position.x, G.P.pos.z - g.position.z); g.rotation.x = -1.5; G.scene.add(g); const o = { g, up: 0, t: 0, dn: false, hit(a, d, mx) { if (o.dn) return null; const n = new V3(Math.sin(g.rotation.y), 0, Math.cos(g.rotation.y)), t = g.position.clone().sub(a).dot(n) / d.dot(n); if (!(t > 0 && t < mx)) return null; const p = a.clone().addScaledVector(d, t), y = p.y - .75, x = (p.x - g.position.x) * n.z - (p.z - g.position.z) * n.x; return y > 0 && y < .95 && Math.abs(x) < (y > .69 ? .13 : .22) ? { t, o, p } : null; }, fall() { if (o.dn) return; o.dn = true; G.s.tg++; Snd.play('i_metal', { g: 1.6, r: 1.1, pos: g.position, wet: .7 }); } }; G.tg.push(o); }
@@ -526,7 +534,7 @@ const spr = (P, n, K, C, dt) => { let x = P[n] || 0, v = P[n + 'v'] || 0; const 
 const EYE = new V3(0, 1.585, .03), eu = new T.Euler(0, 0, 0, 'YXZ'), dq = new T.Quaternion(), FLIP = new T.Quaternion().setFromAxisAngle(new V3(0, 1, 0), Math.PI);
 function viewModel(dt, t) {
   if (G.P.bay) { Dur.bitir(); for (const n in guns) guns[n].visible = false; return Hr.bayEl(vmA, cam, G.P, G.W, dt, t, () => kanliKol(vmA)); } Hr.kanEl(vmA, false);
-  if (elsiz()) { Dur.bitir(); return elView(dt, t); }
+  if (elsiz() || (G.P.yuz && !G.P.dead)) { Dur.bitir(); return elView(dt, t); } /* 1 Oca: yüzerken de silah yok, kollar kulaç atar */
   const P = G.P, g = GUN[P.w], gm = guns[P.w], u = gm.userData, A = P.ads, sg = P.w === 'shotgun', sn = P.w === 'sniper'; poseRestore(vmA, true);
   spr(P, 'kz', 400, 25, dt); spr(P, 'ky', 250, 19, dt); spr(P, 'kx', 210, 16, dt); spr(P, 'kr', 230, 15, dt); P.slide = Math.max(0, (P.slide || 0) - dt * 13); P.trig = Math.max(0, (P.trig || 0) - dt * 7); if (g.knife) return knifeView(dt, t);
   const lock = P.ammo[P.w] <= 0 && !sg && !(P.rl && P.rl.t / P.rl.d > .86) ? 1 : 0; let bolt = Math.max(P.slide, lock); P.pump = Math.max(0, (P.pump || 0) - dt); const pu = P.pump > 0 ? Math.sin(clamp((.55 - P.pump) / .42, 0, 1) * Math.PI) : 0; if (sg || sn) bolt = pu; u.slide.position[u.slideAx] = u.slide0 + u.slideD * bolt; if (u.hand && sg) u.hand.position.z = -.085 * pu; if (u.trigger) u.trigger.rotation.z = -P.trig * .25;

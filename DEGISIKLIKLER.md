@@ -60,6 +60,15 @@ Her fazdan önce GitHub'da yedek dal alındı. Sunucuya ve Render'a dokunulmadı
 - **Bozuk sunucu dosyası onarıldı:** 30 Aralık'taki yüklemede sunucunun hesap dosyası (hesap.js) oyunun aynı adlı dosyasıyla değişmiş, sonra silinmişti; bu hâliyle sunucu açılamazdı. 29 Aralık'taki doğru hâli geri kondu.
 - **Nasıl denendi:** sunucu bu ortamda çalıştırıldı, sanal oyuncularla: Konya'ya 200 kişi girdi, sonrakiler reddedildi; Deşdiğin'e 40; tank 5 kez ateş edince öteki oyuncuya 3 atış ulaştı; botlu Konya odasında 10 oyuncuyla 65 bot, 160 oyuncuyla 40 bot. Gerçek Render sunucusunda ve telefonda denenmedi. **Render'ın ücretsiz sunucusu 200 kişiyi kaldırmayabilir.**
 
+### 1 Ocak öğleden sonra (yedek dal: yedek-1ocak-botlar)
+
+- **Yüzme kolları:** yüzerken silah iner, iki kol birinci şahısta kurbağalama kulaç atar (eller önde birleşir, yana açılır, göğse çekilir); hızlandıkça kulaç genişler. Karakterin kendi kol modeli kullanılıyor.
+- **Paraşüt kolları:** paraşüt açıkken eller yukarıda tutamaçları tutar, sağa ya da sola dönerken o yandaki el aşağı çekilir; serbest düşüşte kollar yana açık.
+- **Başkalarına görünen poz:** paraşütteki oyuncu koşumda oturur gibi görünüyordu, öyle kaldı. Yüzen oyuncunun başkalarına görünen yüzme hareketi yapılmadı (yürüme hareketi suyun içinde).
+- **Düşman botları:** siper alma, siperden çıkıp ateş, son görülen yeri arama, yandan dolanma, şarjör değiştirirken arkadaşın koruması ve korkunca geri çekilme oyunda zaten vardı. Yeni: canı azalan bot bir kez siper arkasına çekilir, sonra çatışmaya döner. Düşman botlarında baygınlık yok (vurulan ölür), bu yüzden baygınken sürünme ve birbirini kaldırma düşmanlarda yapılmadı; ekip botlarında sabah eklendi.
+- **Kâğıt harita düzeltildi:** M ile açılan kâğıt harita artık Deşdiğin'de de çalışıyor (önce yalnız Konya'daydı). Açıkken ekrandaki harita kâğıt görünümünde (krem kenar, sararmış renk) ve karakterin önünde yere serili kâğıt duruyor; tek kişilik oyunda da görünür.
+- **FPS sayacı zaten var:** Ayarlar > Görüntü > "Hız göstergesi". Sağ üstte kare hızı, en yavaş kare ve çizim sayısı.
+
 ### 1 Ocak: yapılmayanlar ve neden
 
 - **Oda kapasitesi:** sonradan Faruk'un onayıyla sunucuya eklendi (yukarıda).
