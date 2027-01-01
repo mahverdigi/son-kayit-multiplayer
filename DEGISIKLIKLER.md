@@ -51,6 +51,15 @@ Her fazdan önce GitHub'da yedek dal alındı. Sunucuya ve Render'a dokunulmadı
 - **Yüzme:** yüzerken göz suya yaklaşır, kulaç ritminde hafifçe iner kalkar ve yana yatar, kulaç sesi gelir.
 - **Yapılmayan:** ekranda görünen yüzen kollar, paraşüt iplerini tutan kollar, iskelet animasyonu. Bunlar karakter modeline yeni hareket çizmeyi istiyor; bu ortamda oyun açılamadığı için görmeden yapmadım.
 
+### 1 Ocak: yapılmayanlar ve neden
+
+- **Oda kapasitesi (Konya 200, Deşdiğin 40):** sunucu kodu (server.js) depoda duruyor ama "sunucuya dokunma" kuralı yüzünden değiştirilmedi. Şu anki gerçek sınırlar sunucuda: Konya odası 120 kişi (30 ekip), büyük oda 20, küçük oda ve ortak görev 8. Sunucu zaten uzaktaki oyuncunun bilgisini daha seyrek gönderiyor (bölgesel ilgi yönetimi). 200'e çıkarmak için server.js'te bir sayı ve Render'da yeniden yayın gerekir; Render'ın ücretsiz sunucusunun 200 kişiyi kaldırıp kaldırmadığı denenmedi.
+- **Sunucuda doğrulama:** tankın 3 mermisi ve ekip elendi bildirimi istemcide. Online öldürme bildirimleri zaten sunucudan gelen ölüm olayıyla yazılıyor.
+- **Düşman botlarının ve online botların yeni davranışları, durum makinesinin baştan kurulması:** yapılmadı, yalnız ekip botlarına kaldırma ve siper eklendi. Online botları sunucu yönetiyor.
+- **Görünen yüzme ve paraşüt kolları, iskelet animasyonu:** yapılmadı (yukarıda).
+- **Grafik teknikleri listesi (normal map, PBR, gölge, AO, renk düzeltme vb.) ve iPhone 11'de 60 FPS ölçümü:** bu ortamda oyun açılamadığı (3D çizim yok) ve telefon olmadığı için ölçülemedi, grafikte değişiklik yapılmadı. Oyunda zaten otomatik 30/60 ve Düşük/Orta/Yüksek ayarları var.
+- **Canlı sitede oynayarak doğrulama:** GitHub'daki yayın işlemi her seferinde hatasız bitti ve sitedeki dosyalar buradakilerle birebir aynı; ama oyunun açılıp oynandığı denenemedi.
+
 ## Yapılanlar (hepsi denenmedi)
 
 1. **Takım bandanası yalnız sol kolda.** Sağ koldaki bant kalktı. Kaskta ve sağ kol teçhizatında takım rengi yok.
