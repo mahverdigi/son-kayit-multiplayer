@@ -79,6 +79,13 @@ Her fazdan önce GitHub'da yedek dal alındı. Sunucuya ve Render'a dokunulmadı
 - **Konya 160 kişi:** Konya odası 200 yerine 160 kişi (Faruk'un isteği, telefon yorulmasın). Ana ekran da 160 yazıyor.
 - **Bekleme alanında botlar gerçek oyuncu gibi girer:** botlu odada bekleme süresince botlar birer ikişer odaya girer, sayaç yavaş yavaş artar; sürenin sonuna doğru oda tam görünür (ör. 40/40). Botların adları ve ekipleri oyuncu listesinde görünür, herkeste aynıdır. Botların ekipleri bekleme üssünde boş pistlerde helikopterleriyle durur ve kalkışta onlar da havalanır. Bot askerler üste yürümez (telefonu yormasın).
 
+- **Konya yaprakları yanıp sönmüyor:** sık ormanda telefonun çizebileceği yakın ağaç sınırı dolunca ağaçlar rastgele sırayla seçiliyordu; yürüdükçe yakındaki ağaçlar kaybolup beliriyordu. Artık en yakın ağaçlar seçilir. Yaprak ve çalı kenarları da keskinleştirildi, uzaktan titremez.
+- **Konya takılmaları:** her 15 metrede bir çalı, döküntü, duran araç, ağaç ve gölge aynı karede yenileniyordu; telefonda anlık donma yapıyordu. Artık üç kareye bölünüyor.
+- **Konya boyutu değişmedi:** Konya yaklaşık 8,7 km'ye 5,8 km (50 km²). 160 kişide kişi başı 0,31 km² düşüyor; PUBG'nin 8x8 haritasında 100 kişide kişi başı 0,64 km². Konya zaten PUBG'den iki kat sık; küçültmek 7.000 evli şehri baştan kurmak demek ve telefon zaten yalnız yakını çizdiği için akıcılığa az etkisi olur.
+- **Merdivenler:** merdivenin koridor tarafındaki yan yüz artık iki yüzlü; altından ve arkasından bakınca içi boş görünmez.
+- **Tavan lekeleri:** tavana yanlışlıkla yerdeki bulanık toz deseni çiziliyordu. Artık tavanda kenarı keskin su lekeleri var.
+- **Eğilip dürbünle bakınca:** Q/E ile eğilince dürbünlü (2x, 4x ve diğer büyüten dürbünler) görüntü de eğik kalıyor; eskiden dürbün açılınca düzleşiyordu. Telefondaki eğilme düğmeleri de aynı.
+
 ### 1 Ocak: yapılmayanlar ve neden
 
 - **Oda kapasitesi:** sonradan Faruk'un onayıyla sunucuya eklendi (yukarıda).

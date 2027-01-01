@@ -128,7 +128,7 @@ export const el = P => op(P), tam = P => op(P).m > 7;
 export function yer(w, g, u) { if (u.yr?.du === u.du) return u.yr; const s = u.sight, z = u.si0 || s, o = OPT[u.du]; return u.yr = { du: u.du, hip: [g.hip[0], g.hip[1] + s.y - z.y, g.hip[2] - (s.z - z.z)], ads: o ? [0, 0, w === 'pistol' ? -.36 : -o.D] : gelen(w) ? [0, 0, -GEZ[w].D] : g.ads }; }
 export const dar = P => 74 - op(P).f, tamF = OPT.d8.f, has = (P, SET) => { const m = op(P).m; return m > 1 ? SET.scS * 1.2 / m : SET.adsS; }, buyur = P => P.ads > .4 ? op(P).m : 1, mercek = P => { const m = op(P).m; return m > 1 ? .34 - .28 * ss(.2, .9, P.ads) : .34; };
 // büyüten dürbünde kamera silahın tam baktığı yere oturur, sarsıntı azalır
-export function kam(P, r) { if (op(P).m < 2 || P.ads < .2 || P.dead) return; const k = ss(.2, .92, P.ads); r.x += (Math.max(-1.5, Math.min(1.5, P.pitch + P.sy + P.shy * .35)) - r.x) * k; r.y += (P.yaw + P.sx + P.shx * .35 - r.y) * k; r.z += (P.roll * .3 - r.z) * k; }
+export function kam(P, r) { if (op(P).m < 2 || P.ads < .2 || P.dead) return; const k = ss(.2, .92, P.ads); r.x += (Math.max(-1.5, Math.min(1.5, P.pitch + P.sy + P.shy * .35)) - r.x) * k; r.y += (P.yaw + P.sx + P.shx * .35 - r.y) * k; r.z += (P.roll * .3 - (P.lk || 0) * .23 - r.z) * k; } // 1 Oca: eğilince dürbünlü görüntü de eğik kalır
 const a1 = new V3(), a2 = new V3(), m1 = new T.Matrix4();
 // her karede: merceğin yeri kamera uzayında; içinden bakınca silahın önü görünmez
 export function kare(g, cam, A) {
