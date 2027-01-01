@@ -86,6 +86,9 @@ Her fazdan önce GitHub'da yedek dal alındı. Sunucuya ve Render'a dokunulmadı
 - **Tavan lekeleri:** tavana yanlışlıkla yerdeki bulanık toz deseni çiziliyordu. Artık tavanda kenarı keskin su lekeleri var.
 - **Eğilip dürbünle bakınca:** Q/E ile eğilince dürbünlü (2x, 4x ve diğer büyüten dürbünler) görüntü de eğik kalıyor; eskiden dürbün açılınca düzleşiyordu. Telefondaki eğilme düğmeleri de aynı.
 
+- **İniş yerini onaylama:** helikopterdeyken haritaya dokununca artık hemen inilmiyor; dokunulan yere sarı bir işaret konuyor ve altta "Buraya in" düğmesi çıkıyor. Yanlış yere dokunduysan başka yere dokunup işareti taşırsın; helikopter yalnız düğmeye basınca gider. Konya'da, Deşdiğin'de ve görev modunda aynı. Online'da işareti ekip lideri koyar.
+- **Konya'da daha çok araç:** sivil araç 450'den yaklaşık 1.270'e çıktı (yaklaşık 200'ü yanık, kalanına binilir). Araçlar 150 metrelik karelere sırayla dağıtılıyor, her mahalleye düşüyor. Bir evden en yakın binilir araca mesafe ortalama 95 m'den 44 m'ye indi. Beş köprünün iki ucuna da binilebilir araç kondu (toplam 15). Her oyunda herkeste aynı yerlerde. Yalnız yakındakiler çizildiği için telefon yükü az artar.
+
 ### 1 Ocak: yapılmayanlar ve neden
 
 - **Oda kapasitesi:** sonradan Faruk'un onayıyla sunucuya eklendi (yukarıda).
