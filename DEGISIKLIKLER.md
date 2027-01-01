@@ -6,6 +6,18 @@ Bu sürüm, internetteki 8.3'ün bir kopyası üzerinde 30 Aralık 2026'da yapı
 
 Menüde Online düğmesinin altında "sürüm 8.3-bulut, deneme" yazar.
 
+## 1 Ocak 2027: uzun yönerge (hepsi denenmedi)
+
+Her fazdan önce GitHub'da yedek dal alındı. Sunucuya ve Render'a dokunulmadı.
+
+### Faz 1: Konya duvar çarpışması (yedek dal: yedek-1ocak-faz1)
+
+- **Asıl hata bulundu ve düzeltildi:** 30 Aralık'taki "boş evler" değişikliği, boş evlerde (Konya evlerinin dörtte üçü) eşyayla birlikte duvarların, döşemelerin ve merdivenlerin çarpışma kutularını da siliyordu. Bu evlerde duvarların içinden geçiliyor, üst katlardan aşağı düşülüyor, mermi duvardan geçiyor, botlar duvarı görmüyordu. Artık boş evde yalnız eşyanın kutuları silinir.
+- **Evin içinde yamaç itmesi kaldırıldı:** yamaçtaki evlerde dışarıdaki toprağın eğimi oyuncuyu bir karede yarım metreye kadar itiyor, duvarın öbür yüzüne atabiliyordu. Artık evin içindeyken bu itme yapılmaz.
+- **Uzun karede adım bölünür:** telefon bir an takılınca oyuncunun adımı parçalara bölünür, araçta da hızlıyken hareket en çok dört parçaya bölünür. İnce duvarın ya da evin dış duvarının içinden geçilmez.
+- **İçinde biri olan ev kapanmaz:** çok oyunculu yerde açık ev sınırı dolunca içinde oyuncu ya da bot olan ev artık kapatılmaz.
+- **Nasıl denendi:** Konya haritası bu ortamda kuruldu, rastgele 300 evin her katında sanal bir oyuncu koşturuldu (120.000 adım). Önce: 48.000 adımda 54 düşme, 439 duvardan dışarı çıkma. Sonra: 0 düşme, 0 dışarı çıkma; duvar geçme 100.000 adımda 1'e indi. Oyunun içinde oynanarak denenmedi.
+
 ## Yapılanlar (hepsi denenmedi)
 
 1. **Takım bandanası yalnız sol kolda.** Sağ koldaki bant kalktı. Kaskta ve sağ kol teçhizatında takım rengi yok.

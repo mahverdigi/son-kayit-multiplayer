@@ -344,9 +344,10 @@ export class KonyaWorld extends World {
   block(b, on) { this.ekB = this.ekB.filter(q => q !== b); if (on) this.ekB.push(b); for (const p of this.PL) if (Math.abs(p.x - b.a[0]) < 60 && Math.abs(p.z - b.a[2]) < 60) { p.x = 1e9; p.u = 0; } this.kirliK = 1; this.tazele(this.px, this.pz); }
   slide(p, r = .32) {
     if (this.kule && p.y > 2) for (const k of this.kule) if (p.y > k.y - .3 && p.y < k.y + 2 && Math.abs(p.x - k.x) < 1.5 && Math.abs(p.z - k.z) < 1.5) { p.x = kis(p.x, k.x - 1, k.x + 1); p.z = kis(p.z, k.z - 1, k.z + 1); return; }
-    const g = this.gy, K = this.K; for (let k = 0; k < 5; k++) { const x = (g(p.x + .35, p.z) - g(p.x - .35, p.z)) / .7, z = (g(p.x, p.z + .35) - g(p.x, p.z - .35)) / .7, l = hyp(x, z); if (l < .95 || l > 3) break; const m = Math.min(.12, (l - .95) * .16) / l; p.x -= x * m; p.z -= z * m; }
+    /* 1 Oca: evin içindeyken dışarıdaki yamaç ve su itmesi yapılmaz; bu itme oyuncuyu duvarın öbür yüzüne atıyordu */
+    const g = this.gy, K = this.K, ic = K.katY(p.x, p.z, 1e9) !== null; for (let k = 0; k < 5 && !ic; k++) { const x = (g(p.x + .35, p.z) - g(p.x - .35, p.z)) / .7, z = (g(p.x, p.z + .35) - g(p.x, p.z - .35)) / .7, l = hyp(x, z); if (l < .95 || l > 3) break; const m = Math.min(.12, (l - .95) * .16) / l; p.x -= x * m; p.z -= z * m; }
     // derin suya girilmez: sığ yöne geri iter
-    for (let k = 0; k < 14 && !p.yuzer && K.derin(p.x, p.z) > 1.05; k++) { const y = K.ter.yer0, x = y(p.x + 4, p.z) - y(p.x - 4, p.z), z = y(p.x, p.z + 4) - y(p.x, p.z - 4), l = hyp(x, z) || 1; p.x += x / l * .3; p.z += z / l * .3; }
+    for (let k = 0; k < 14 && !ic && !p.yuzer && K.derin(p.x, p.z) > 1.05; k++) { const y = K.ter.yer0, x = y(p.x + 4, p.z) - y(p.x - 4, p.z), z = y(p.x, p.z + 4) - y(p.x, p.z - 4), l = hyp(x, z) || 1; p.x += x / l * .3; p.z += z / l * .3; }
     const y0 = (p.y || g(p.x, p.z)), alt = Math.max(y0, g(p.x, p.z)) + .32, ust = alt + 1.3;
     for (let t = 0; t < 2; t++) for (const b of this.yakin(p.x, p.z)) { if (b.b[1] < alt || b.a[1] > ust) continue; if (p.x < b.a[0] - r || p.x > b.b[0] + r || p.z < b.a[2] - r || p.z > b.b[2] + r) continue;
       if (b.cy) { const dx = p.x - b.cy.x, dz = p.z - b.cy.z, l = hyp(dx, dz) || .01, m = b.cy.r + r; if (l < m) { p.x += dx / l * (m - l); p.z += dz / l * (m - l); } continue; }
