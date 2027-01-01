@@ -54,7 +54,8 @@ Her fazdan önce GitHub'da yedek dal alındı. Sunucuya ve Render'a dokunulmadı
 ### Sunucu (1 Ocak, Faruk'un onayıyla; yedek dal: yedek-1ocak-sunucu)
 
 - **Oda sınırı sunucuda:** Konya savaşı 200 kişi (50 ekip, 50 iniş yeri), Deşdiğin savaşı 40 kişi. Fazlası "Oda dolu" ile reddedilir. 4'e 4 ve ortak görev eskisi gibi 8.
-- **Botlar boş yeri doldurur:** Konya'da botlu odada en çok 65 bot; gerçek oyuncular 200'e kadar girer, bot yüzünden kimse reddedilmez (200 kişi gelirse bot kalmaz). Deşdiğin'de botlar toplamı eskisi gibi 20'ye tamamlar.
+- **Botlar odayı tam doldurur (Faruk'un son kuralı):** botlu odada maç başlarken boş kalan her yer botla dolar: Deşdiğin'de 1 oyuncu gelirse 39 bot, Konya'da 80 oyuncu gelirse 120 bot. Gerçek oyuncu bot yüzünden hiç reddedilmez. Botlar sunucuda değil, odayı yöneten oyuncunun telefonunda çalışır; Konya'da 190'a yakın bot o telefonu yavaşlatabilir.
+- **Bekleme süreleri:** rastgele başlatta Konya 120 sn, Deşdiğin 40 sn bekler; oda süreden önce dolarsa hemen başlar. Elle kurulan şifresiz oda 3 dk bekler, kuran istediği an başlatabilir.
 - **Tank mermisi sunucuda sayılır:** Deşdiğin savaşında bir tankın bir oyunda 3'ten fazla atışı öteki oyunculara gönderilmez.
 - **Ekipler:** 50 ekip için 20 yeni kol bandajı eklendi (ör. mor siyah, kırmızı mavi), renkler tekrarlanmaz.
 - **Bozuk sunucu dosyası onarıldı:** 30 Aralık'taki yüklemede sunucunun hesap dosyası (hesap.js) oyunun aynı adlı dosyasıyla değişmiş, sonra silinmişti; bu hâliyle sunucu açılamazdı. 29 Aralık'taki doğru hâli geri kondu.
@@ -72,6 +73,8 @@ Her fazdan önce GitHub'da yedek dal alındı. Sunucuya ve Render'a dokunulmadı
 - **Öldürme yazısında silah hatası düzeltildi:** tankla, el bombasıyla ya da araçla öldürünce eldeki silahın adı yazıyordu. Artık öldüren şey yazıyor: tank topu, tank makineli tüfeği, el bombası, araç, patlama. Online'da da karşı tarafa doğru kaynak gidiyor.
 - **Menüdeki kapasite yazıları:** ana ekranda Deşdiğin 40 kişi, Konya 200 kişi yazıyor (önce 20 ve 120 yazıyordu, sunucu zaten 40 ve 200'dü).
 - **Sürüm yazısı:** Online düğmesinin altında artık "sürüm 8.3 Duet" yazıyor.
+
+- **Serbest iniş her yerde:** helikopterden inerken haritada hazır numaralı yerler ve yuvarlaklar artık yok. Konya'da, Deşdiğin'de ve görev modunda haritada istediğin yere dokunursun, helikopter oraya en yakın düz ve boş yere iner. Online'da ekibin yerini lider seçer; lider seçmezse sunucunun verdiği yere inilir.
 
 ### 1 Ocak: yapılmayanlar ve neden
 

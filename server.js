@@ -14,10 +14,9 @@ const VERSION = 6;
 const VICTORY = 5e3; // son rakip düşünce oyun bu kadar daha sürer, kazananlar kutlar
 const PORT = process.env.PORT || 3000;
 const COOP_MAX = 8, SMALL_MAX = 8, BIG_MAX = 40, TEAM_MAX = 4, BIG_TEAMS = 20, LANDINGS = 20, HUGE_MAX = 200, HUGE_TEAMS = 50, HUGE_FULL_WAIT = 45e3; // 1 Oca: Konya savaşı 200 kişi (50 ekip), Deşdiğin 40 kişi (en çok 10 ekip dolar); dolu oda: herkes haritayı yükleyebilsin
-const HUGE_BOTS = 65, BIG_BOTS = 20; // 1 Oca: botlu odada en çok bu kadar bot (Konya), Deşdiğin'de botlar toplamı bu sayıya tamamlar
 const TANK_MERMI = 3; // 1 Oca: Deşdiğin savaşında bir tank bir oyunda en çok 3 top atar, fazlası öteki oyunculara gönderilmez
 const ROUNDS = 3, ROUND_TIME = 180e3, ROUND_BREAK = 6e3, LANDING_WAIT = 42e3, TICK = 100;
-const QUICK_WAIT = 40e3, OPEN_WAIT = 180e3, FULL_WAIT = 6e3; // kendiliğinden başlama: rastgele oda, elle kurulan şifresiz oda, dolu oda
+const QUICK_WAIT = 40e3, HUGE_WAIT = 120e3, OPEN_WAIT = 180e3, FULL_WAIT = 6e3; // kendiliğinden başlama: rastgele Deşdiğin 40 sn, rastgele Konya 120 sn, elle kurulan şifresiz oda 3 dk, dolu oda hemen // kendiliğinden başlama: rastgele oda, elle kurulan şifresiz oda, dolu oda
 const RETURN_WAIT = 20e3; // savaş sürerken bağlantısı kopan oyuncunun geri dönme süresi
 const rooms = new Map();
 
@@ -63,7 +62,7 @@ const ready = room => room.players.size > 0 && (room.bot || teamCount(room) >= 2
 // şifresiz odada geri sayım: başlayabilecek duruma gelince işler, biri çıkıp yetersiz kalınca durur
 function clock(room) {
   if (!room.pvp) return; if (room.st !== 'bekleme' || room.pass || !ready(room)) { room.at = 0; return; }
-  const now = Date.now(); if (!room.at) room.at = now + (room.quick ? QUICK_WAIT : OPEN_WAIT);
+  const now = Date.now(); if (!room.at) room.at = now + (!room.quick ? OPEN_WAIT : room.huge ? HUGE_WAIT : QUICK_WAIT); // 1 Oca (Faruk): rastgele odada Konya 120 sn, Deşdiğin 40 sn; elle kurulan oda 3 dk (kuran istediği an başlatır); dolmayan yer botla dolar
   if (room.players.size >= room.max) room.at = Math.min(room.at, now + (room.huge ? HUGE_FULL_WAIT : FULL_WAIT));
 }
 // başlamaya en yakın şifresiz oda; geri sayımı olmayanlarda en kalabalık olan
@@ -151,7 +150,7 @@ function startMatch(room, p) {
   if ((p && p.id !== room.owner) || room.st !== 'bekleme') return;
   const teams = new Set([...room.players.values()].map(q => q.team));
   if (!ready(room)) { if (p) send(p.ws, { type: 'msg', text: 'Başlamak için en az iki ekip gerekli.' }); return; }
-  karistir(room); room.at = 0; room.bots = !room.bot ? 0 : Math.max(0, Math.min(room.max - room.players.size, room.huge ? HUGE_BOTS : room.big ? BIG_BOTS - room.players.size : room.max)); // 1 Oca: botlar yalnız boş yeri doldurur. Konya'da en çok 65 bot, gerçek oyuncu 200'e kadar girer (200 kişi gelirse bot kalmaz); Deşdiğin'de botlar toplamı eskisi gibi 20'ye tamamlar, telefonu yormasın
+  karistir(room); room.at = 0; room.bots = room.bot ? Math.max(0, room.max - room.players.size) : 0; // 1 Oca (Faruk): botlu odada botlar odayı her zaman tam doldurur (Konya 200, Deşdiğin 40); gerçek oyuncu geldikçe bot azalır, gerçek oyuncu hiç reddedilmez
   room.st = 'oyun'; room.tkM = new Map(); room.seed = 1 + Math.floor(Math.random() * 2e9); room.t0 = Date.now(); room.sc = [0, 0]; room.lz = {}; room.kv.clear(); room.n = teams.size;
   room.rd = room.big ? 0 : 1; room.rs = [0, 0]; room.rt = room.t0; room.ara = 0; room.zf = 0;
   for (const q of room.players.values()) { q.in = q.alive = true; q.dw = null; q.kills = q.deaths = 0; q.data = null; }
