@@ -4,13 +4,13 @@ import * as T from 'three';
 import * as Snd from './sound.js';
 import { TK, KULE, NAMLU, AGIZ, GERI } from './tank.js';
 const V3 = T.Vector3, PI = Math.PI, UP = new V3(0, 1, 0), cl = (v, a, b) => Math.max(a, Math.min(b, v)), hyp = Math.hypot, rnd = (a, b) => a + Math.random() * (b - a), ez = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), angd = a => Math.atan2(Math.sin(a), Math.cos(a)), sayi = (v, a, b, y = 0) => typeof v === 'number' && Number.isFinite(v) ? cl(v, a, b) : y;
-export const MERMI = 40, DOLUM = 5; const HIZ = 340, YER = 9.81, KD = 1.15, ND = .8, EN = 1.45; // mermi hızı, kule ve namlu dönüş hızı (radyan/sn), palet açıklığının yarısı
+export const MERMI = 40, DOLUM = 5; const desMer = () => X?.G?.map?.L?.id === 'tasova'; const HIZ = 340, YER = 9.81, KD = 1.15, ND = .8, EN = 1.45; // mermi hızı, kule ve namlu dönüş hızı (radyan/sn), palet açıklığının yarısı
 let X = null, B = null; const D = { mer: [], bak: 0, z: 0, H: new V3(), hd: 60, ipT: 0, iz: null, mgT: 0, ses: null, pay: 0 }; export { D };
 const t1 = new V3(), t2 = new V3(), t3 = new V3(), t4 = new V3(), q1 = new T.Quaternion(), el = {};
 export const kur = o => { X = o; hudKur(); }; export const bagla = o => { B = o; };
 const ben = () => { const P = X?.G.P; return P && !P.dead && P.arac?.t === 'tank' ? P.arac : null; }, suren = v => X.G.P.arac === v && X.G.P.kol === 0;
 export const zirh = P => P.arac?.t === 'tank'; // kapalı zırhın içindeki sürücüye bir şey işlemez; tank yok olunca içindekiler yaralanır
-export const dur = () => D.dur; const durum = v => { if (v.tk) return v; v.tk = 1; v.ky = v.np = v.kuH = v.nw = 0; v.mm = B?.pvp() ? 14 : MERMI; v.mgM = B?.pvp() ? 400 : 1200; v.dol = 0; v.tep = 9; v.w = 0; v.sxv = v.szv = 0; v.hS = v.h; v.izS = [0, 0]; v.gor = 0; return v; };
+export const dur = () => D.dur; const durum = v => { if (v.tk) return v; v.tk = 1; v.ky = v.np = v.kuH = v.nw = 0; v.mm = desMer() ? 3 : B?.pvp() ? 14 : MERMI; /* 1 Oca: Deşdiğin'de tank tam 3 mermiyle başlar, artmaz; inip binince, yeniden doğunca değişmez */ v.mgM = B?.pvp() ? 400 : 1200; v.dol = 0; v.tep = 9; v.w = 0; v.sxv = v.szv = 0; v.hS = v.h; v.izS = [0, 0]; v.gor = 0; return v; };
 
 // ================= SÜRÜŞ =================
 export function yerles(v, dt) {
