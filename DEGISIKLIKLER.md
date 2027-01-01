@@ -89,6 +89,9 @@ Her fazdan önce GitHub'da yedek dal alındı. Sunucuya ve Render'a dokunulmadı
 - **İniş yerini onaylama:** helikopterdeyken haritaya dokununca artık hemen inilmiyor; dokunulan yere sarı bir işaret konuyor ve altta "Buraya in" düğmesi çıkıyor. Yanlış yere dokunduysan başka yere dokunup işareti taşırsın; helikopter yalnız düğmeye basınca gider. Konya'da, Deşdiğin'de ve görev modunda aynı. Online'da işareti ekip lideri koyar.
 - **Konya'da daha çok araç:** sivil araç 450'den yaklaşık 1.270'e çıktı (yaklaşık 200'ü yanık, kalanına binilir). Araçlar 150 metrelik karelere sırayla dağıtılıyor, her mahalleye düşüyor. Bir evden en yakın binilir araca mesafe ortalama 95 m'den 44 m'ye indi. Beş köprünün iki ucuna da binilebilir araç kondu (toplam 15). Her oyunda herkeste aynı yerlerde. Yalnız yakındakiler çizildiği için telefon yükü az artar.
 
+- **Bütün öldürmeler sol listede:** kim kimi öldürürse (oyuncu, bot, başka takımlar arası) artık herkesin sol listesinde, "X takım Y kişi ayakta" ve alan yazısının hemen altında akar. Online'da botların öldüğü olaylar botları yöneten telefondan herkese yayılır, herkes aynı bot adını görür. Küçük haritalarda ve çevrimdışı modlarda da öldürme satırları çıkar. Bir bot gerçek oyuncuyu öldürünce satırda yalnız "X öldü" yazar (sunucu botun adını bilmiyor).
+- **Helikopterden paraşütle atlama:** ekip helikopteri yer seçilirken ya da işarete uçarken, yer 30 metreden yüksekse "Paraşütle atla" düğmesi çıkar (bilgisayarda G). Atlayan paraşütle istediği yere süzülür; atlamayanlar helikopterle işarete iner. Çevrimdışında "Hemen in" düğmesi, atlanamayacak kadar alçaktayken görünmeye devam eder.
+
 ### 1 Ocak: yapılmayanlar ve neden
 
 - **Oda kapasitesi:** sonradan Faruk'un onayıyla sunucuya eklendi (yukarıda).
