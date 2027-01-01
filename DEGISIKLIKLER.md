@@ -51,10 +51,19 @@ Her fazdan önce GitHub'da yedek dal alındı. Sunucuya ve Render'a dokunulmadı
 - **Yüzme:** yüzerken göz suya yaklaşır, kulaç ritminde hafifçe iner kalkar ve yana yatar, kulaç sesi gelir.
 - **Yapılmayan:** ekranda görünen yüzen kollar, paraşüt iplerini tutan kollar, iskelet animasyonu. Bunlar karakter modeline yeni hareket çizmeyi istiyor; bu ortamda oyun açılamadığı için görmeden yapmadım.
 
+### Sunucu (1 Ocak, Faruk'un onayıyla; yedek dal: yedek-1ocak-sunucu)
+
+- **Oda sınırı sunucuda:** Konya savaşı 200 kişi (50 ekip, 50 iniş yeri), Deşdiğin savaşı 40 kişi. Fazlası "Oda dolu" ile reddedilir. 4'e 4 ve ortak görev eskisi gibi 8.
+- **Botlar boş yeri doldurur:** Konya'da botlu odada en çok 65 bot; gerçek oyuncular 200'e kadar girer, bot yüzünden kimse reddedilmez (200 kişi gelirse bot kalmaz). Deşdiğin'de botlar toplamı eskisi gibi 20'ye tamamlar.
+- **Tank mermisi sunucuda sayılır:** Deşdiğin savaşında bir tankın bir oyunda 3'ten fazla atışı öteki oyunculara gönderilmez.
+- **Ekipler:** 50 ekip için 20 yeni kol bandajı eklendi (ör. mor siyah, kırmızı mavi), renkler tekrarlanmaz.
+- **Bozuk sunucu dosyası onarıldı:** 30 Aralık'taki yüklemede sunucunun hesap dosyası (hesap.js) oyunun aynı adlı dosyasıyla değişmiş, sonra silinmişti; bu hâliyle sunucu açılamazdı. 29 Aralık'taki doğru hâli geri kondu.
+- **Nasıl denendi:** sunucu bu ortamda çalıştırıldı, sanal oyuncularla: Konya'ya 200 kişi girdi, sonrakiler reddedildi; Deşdiğin'e 40; tank 5 kez ateş edince öteki oyuncuya 3 atış ulaştı; botlu Konya odasında 10 oyuncuyla 65 bot, 160 oyuncuyla 40 bot. Gerçek Render sunucusunda ve telefonda denenmedi. **Render'ın ücretsiz sunucusu 200 kişiyi kaldırmayabilir.**
+
 ### 1 Ocak: yapılmayanlar ve neden
 
-- **Oda kapasitesi (Konya 200, Deşdiğin 40):** sunucu kodu (server.js) depoda duruyor ama "sunucuya dokunma" kuralı yüzünden değiştirilmedi. Şu anki gerçek sınırlar sunucuda: Konya odası 120 kişi (30 ekip), büyük oda 20, küçük oda ve ortak görev 8. Sunucu zaten uzaktaki oyuncunun bilgisini daha seyrek gönderiyor (bölgesel ilgi yönetimi). 200'e çıkarmak için server.js'te bir sayı ve Render'da yeniden yayın gerekir; Render'ın ücretsiz sunucusunun 200 kişiyi kaldırıp kaldırmadığı denenmedi.
-- **Sunucuda doğrulama:** tankın 3 mermisi ve ekip elendi bildirimi istemcide. Online öldürme bildirimleri zaten sunucudan gelen ölüm olayıyla yazılıyor.
+- **Oda kapasitesi:** sonradan Faruk'un onayıyla sunucuya eklendi (yukarıda).
+- **Sunucuda doğrulama:** tank mermisi artık sunucuda sayılıyor. Ekip elendi bildirimi sunucunun oda listesinden okunuyor; online öldürme bildirimleri sunucudan gelen ölüm olayıyla yazılıyor.
 - **Düşman botlarının ve online botların yeni davranışları, durum makinesinin baştan kurulması:** yapılmadı, yalnız ekip botlarına kaldırma ve siper eklendi. Online botları sunucu yönetiyor.
 - **Görünen yüzme ve paraşüt kolları, iskelet animasyonu:** yapılmadı (yukarıda).
 - **Grafik teknikleri listesi (normal map, PBR, gölge, AO, renk düzeltme vb.) ve iPhone 11'de 60 FPS ölçümü:** bu ortamda oyun açılamadığı (3D çizim yok) ve telefon olmadığı için ölçülemedi, grafikte değişiklik yapılmadı. Oyunda zaten otomatik 30/60 ve Düşük/Orta/Yüksek ayarları var.

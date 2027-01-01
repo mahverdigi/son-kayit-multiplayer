@@ -36,6 +36,8 @@ export const EKIP = [
   { b: S, b2: M, bn: 'sarı mavi', j: 0x6a6440, p: 0x6a6440, e1: 0x423e26, e2: 0x928a60, v: 0x4a4630, h: 0x5e5838, d: 2, bas: 2 },
   { b: T, b2: M, bn: 'turuncu mavi', j: 0x2a3230, p: 0x2a3230, e1: 0x181e1c, e2: 0x4a5652, v: 0x1c2220, h: 0x2a3230, d: 4, bas: 0 },
   { b: P, b2: B, bn: 'pembe beyaz', j: 0x76603e, p: 0x5a4c36, v: 0x4c402c, h: 0x665234, d: 0, bas: 1 }];
+// 1 Oca: Konya savaşı 200 kişi, elli ekip: yirmi yeni bandaj, kıyafetler öncekilerden sırayla alınır
+[[R, Z, 'mor siyah'], [S, B, 'sarı beyaz'], [K, M, 'kırmızı mavi'], [Y, M, 'yeşil mavi'], [B, M, 'beyaz mavi'], [K, Y, 'kırmızı yeşil'], [S, Y, 'sarı yeşil'], [T, Y, 'turuncu yeşil'], [B, K, 'beyaz kırmızı'], [M, K, 'mavi kırmızı'], [Y, K, 'yeşil kırmızı'], [S, K, 'sarı kırmızı'], [B, Y, 'beyaz yeşil'], [Q, S, 'turkuaz sarı'], [P, S, 'pembe sarı'], [T, S, 'turuncu sarı'], [R, Y, 'mor yeşil'], [Q, K, 'turkuaz kırmızı'], [P, M, 'pembe mavi'], [R, M, 'mor mavi']].forEach(([b, b2, bn], i) => EKIP.push({ ...EKIP[(i * 7 + 3) % 30], b, b2, bn }));
 export const ekipNo = t => Number.isInteger(t) && t > 0 ? (t - 1) % EKIP.length + 1 : 1;
 const css = c => '#' + c.toString(16).padStart(6, '0');
 // ekip numarasının yanındaki renk işareti

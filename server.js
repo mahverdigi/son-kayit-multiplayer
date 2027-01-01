@@ -1,6 +1,6 @@
-// Son Kayıt oda sunucusu, sürüm 6: Konya savaşı 120 kişilik (30 ekip); kalabalık odada herkese yalnız yakınındakiler sık gönderilir
+// Son Kayıt oda sunucusu, sürüm 6 (1 Ocak 2027): Konya savaşı 200 kişilik (50 ekip), Deşdiğin 40 kişilik; kalabalık odada herkese yalnız yakınındakiler sık gönderilir
 // 4 rakamlı oda: birlikte oynanan görevler (en çok 8 kişi). 5 rakamlı oda: karşılıklı savaş.
-// Karşılıklı savaşta kod 7, 8, 9 ya da 0 ile başlıyorsa Deşdiğin'dir (20 kişi, 4'er kişilik ekipler), değilse 4'e 4.
+// Karşılıklı savaşta kod 7, 8, 9 ya da 0 ile başlıyorsa Deşdiğin'dir (40 kişi, 4'er kişilik ekipler; 79 ve 99 ile başlayan Konya'dır, 200 kişi), değilse 4'e 4.
 // 4'e 4: üç raund oynanır, raund içinde yeniden doğulmaz; bir ekibin tamamı düşünce raundu öteki alır. 20 kişilikte vurulan önce bayılır, ekip arkadaşı kaldırabilir.
 // Ana menüde hesabı olanlar grup kurup yazılı ve sesli konuşur (en çok 4 kişi); ses oyuncular arasında gider, sunucu yalnız tanıştırır.
 // Açık odalar /odalar adresinde listelenir. Oda şifreli, botlu ya da botsuz kurulabilir; "rastgele başlat" başlamaya en yakın şifresiz odaya sokar.
@@ -13,7 +13,9 @@ import { geriKur, EN_GOVDE } from './geri.js';
 const VERSION = 6;
 const VICTORY = 5e3; // son rakip düşünce oyun bu kadar daha sürer, kazananlar kutlar
 const PORT = process.env.PORT || 3000;
-const COOP_MAX = 8, SMALL_MAX = 8, BIG_MAX = 20, TEAM_MAX = 4, BIG_TEAMS = 20, LANDINGS = 20, HUGE_MAX = 120, HUGE_TEAMS = 30, HUGE_FULL_WAIT = 45e3; // dolu 120 kişilik oda: herkes haritayı yükleyebilsin
+const COOP_MAX = 8, SMALL_MAX = 8, BIG_MAX = 40, TEAM_MAX = 4, BIG_TEAMS = 20, LANDINGS = 20, HUGE_MAX = 200, HUGE_TEAMS = 50, HUGE_FULL_WAIT = 45e3; // 1 Oca: Konya savaşı 200 kişi (50 ekip), Deşdiğin 40 kişi (en çok 10 ekip dolar); dolu oda: herkes haritayı yükleyebilsin
+const HUGE_BOTS = 65, BIG_BOTS = 20; // 1 Oca: botlu odada en çok bu kadar bot (Konya), Deşdiğin'de botlar toplamı bu sayıya tamamlar
+const TANK_MERMI = 3; // 1 Oca: Deşdiğin savaşında bir tank bir oyunda en çok 3 top atar, fazlası öteki oyunculara gönderilmez
 const ROUNDS = 3, ROUND_TIME = 180e3, ROUND_BREAK = 6e3, LANDING_WAIT = 42e3, TICK = 100;
 const QUICK_WAIT = 40e3, OPEN_WAIT = 180e3, FULL_WAIT = 6e3; // kendiliğinden başlama: rastgele oda, elle kurulan şifresiz oda, dolu oda
 const RETURN_WAIT = 20e3; // savaş sürerken bağlantısı kopan oyuncunun geri dönme süresi
@@ -149,8 +151,8 @@ function startMatch(room, p) {
   if ((p && p.id !== room.owner) || room.st !== 'bekleme') return;
   const teams = new Set([...room.players.values()].map(q => q.team));
   if (!ready(room)) { if (p) send(p.ws, { type: 'msg', text: 'Başlamak için en az iki ekip gerekli.' }); return; }
-  karistir(room); room.at = 0; room.bots = room.bot ? Math.max(0, room.max - room.players.size) : 0; // eksik oyuncu sayısını botlar tamamlar
-  room.st = 'oyun'; room.seed = 1 + Math.floor(Math.random() * 2e9); room.t0 = Date.now(); room.sc = [0, 0]; room.lz = {}; room.kv.clear(); room.n = teams.size;
+  karistir(room); room.at = 0; room.bots = !room.bot ? 0 : Math.max(0, Math.min(room.max - room.players.size, room.huge ? HUGE_BOTS : room.big ? BIG_BOTS - room.players.size : room.max)); // 1 Oca: botlar yalnız boş yeri doldurur. Konya'da en çok 65 bot, gerçek oyuncu 200'e kadar girer (200 kişi gelirse bot kalmaz); Deşdiğin'de botlar toplamı eskisi gibi 20'ye tamamlar, telefonu yormasın
+  room.st = 'oyun'; room.tkM = new Map(); room.seed = 1 + Math.floor(Math.random() * 2e9); room.t0 = Date.now(); room.sc = [0, 0]; room.lz = {}; room.kv.clear(); room.n = teams.size;
   room.rd = room.big ? 0 : 1; room.rs = [0, 0]; room.rt = room.t0; room.ara = 0; room.zf = 0;
   for (const q of room.players.values()) { q.in = q.alive = true; q.dw = null; q.kills = q.deaths = 0; q.data = null; }
   tell(room, 1);
@@ -330,6 +332,7 @@ wss.on('connection', ws => {
     // olay: herkese hemen gider. k varsa saklanır, sonradan gelen de öğrenir (açılan dolap, alınan eşya)
     if (m.type === 'ev') {
       if (JSON.stringify(m.data ?? null).length > 1500) return;
+      if (room.pvp && room.big && !room.huge && m.data?.t === 'tk') { const i = m.data.i; if (!int(i, 0, 1e6)) return; room.tkM ??= new Map(); const n = (room.tkM.get(i) || 0) + 1; if (n > TANK_MERMI) return; room.tkM.set(i, n); } // 1 Oca: tank mermisi sunucuda sayılır
       if (typeof m.k === 'string' && m.k.length < 24 && (room.kv.has(m.k) || room.kv.size < (room.huge ? 8000 : 1500))) room.kv.set(m.k, m.data);
       return all(room, { type: 'ev', peer: p.id, data: m.data }, p);
     }
