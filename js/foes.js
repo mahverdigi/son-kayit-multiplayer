@@ -87,7 +87,7 @@ function follow(G, p) {
     if (!e) { if (st === DEAD || C.skip.has(id)) { C.skip.add(id); continue; } e = new Foe(G, id, num(a[1], -5e5, 5e5) / 100, num(a[2], -5e5, 5e5) / 100, KIND[f & 3 | f >> 10 & 4] || 'smg', N.pvp ? ekipLook(botEkip(id % 32)) : Math.min(4, f >> 2 & 7)); e.yaw = num(a[3], -5e5, 5e5) / 100; if (st !== DEAD && a.length > 9) e.o.position.y = G.W.yer(e.o.position.x, e.o.position.z, num(a[9], -6000, 40000) / 100); G.E.push(e); } e.take(a, d.s); }
   if (G.E.some(e => !ids.has(e.id))) { for (const e of G.E) if (!ids.has(e.id)) e.dispose(); G.E = G.E.filter(e => ids.has(e.id)); }
   for (const a of list(d.a, 8)) if (typeof a[0] === 'string') { const n = int(a[1], 0, 1e9); C.ack.set(a[0], n); if (a[0] === N.me) C.out = C.out.filter(q => q[0] > n); }
-  let mine = 0; for (const a of list(d.u, 8)) if (typeof a[0] === 'string') { const n = num(a[1], 0, 1e7); C.dmg.set(a[0], [n, num(a[2], -400, 400)]); if (a[0] === N.me) { mine = n; if (!nw && n > C.got) G.wounded(Math.min(120, n - C.got), num(a[2], -400, 400) / 100); } } C.got = mine;
+  let mine = 0; for (const a of list(d.u, 8)) if (typeof a[0] === 'string') { const n = num(a[1], 0, 1e7); C.dmg.set(a[0], [n, num(a[2], -400, 400), typeof a[3] === 'string' ? a[3].slice(0, 16) : '']); if (a[0] === N.me) { mine = n; if (!nw && n > C.got) { G.wounded(Math.min(120, n - C.got), num(a[2], -400, 400) / 100); if (typeof a[3] === 'string' && a[3]) { C.kim = a[3].slice(0, 16); C.kimT = performance.now(); } } } } C.got = mine;
 }
 // ---- yönetici
 const mark = (e, z) => { const n = { bas: 'head', govde: 'spine003', bacak: 'shinL', kol: 'upper_armR' }[z]; return e.B[n].getWorldPosition(new V3()); };
@@ -108,7 +108,7 @@ function spawn(G) {
 }
 // yönettiğim oyunda arkadaşım vurulur, ateş eder, yürür
 N.onFriend = (f, p) => {
-  const G = f.G; f.onHurt = (d, e) => { if (!C.host || !live(p)) return; const o = C.dmg.get(p.id) || [0, 0], a = e ? Math.atan2(e.o.position.x - f.o.position.x, e.o.position.z - f.o.position.z) : 0; C.dmg.set(p.id, [Math.round((o[0] + d) * 10) / 10, Math.round(a * 100)]); };
+  const G = f.G; f.onHurt = (d, e) => { if (!C.host || !live(p)) return; const o = C.dmg.get(p.id) || [0, 0], a = e ? Math.atan2(e.o.position.x - f.o.position.x, e.o.position.z - f.o.position.z) : 0; C.dmg.set(p.id, [Math.round((o[0] + d) * 10) / 10, Math.round(a * 100), e?.ad || '']); }; /* 2 Oca: vuran botun adı da gider; vurulan ölürse satırda o ad yazar */
   f.onStep = r => { if (C.host) for (const e of G.E) e.noise(f.o.position, r); };
   f.onShot = (w, sus) => { if (!C.host) return; if (!sus) G.loud = true; const d = v1.set(Math.sin(f.yaw) * Math.cos(f.aimP), Math.sin(f.aimP), Math.cos(f.yaw) * Math.cos(f.aimP)).clone(); for (const e of G.E) { if (e.dead) continue; v2.copy(e.eye).sub(f.eye); const l = v2.dot(d); if (l > 0 && l < 40 && v2.addScaledVector(d, -l).length() < 1.4 && G.W.los(f.eye, e.eye)) e.scare(w === 'shotgun' ? .3 : .13); e.hear(f.o.position, (w === 'shotgun' ? 40 : w === 'smg' ? 34 : 28) * (sus ? .27 : 1), .8); } };
 };
@@ -126,4 +126,5 @@ function pack(e) {
   if (e.dead) { const d = e.dir || v1.set(0, 0, 0); a.push(Math.max(0, ZONE.indexOf(e.dz)), R(d.x), R(d.z), e.killer || (e.by ? 0 : N.me)); } return a;
 }
 export const G0 = { G: null };
+N.sonBot = () => C.kim && performance.now() - C.kimT < 12e3 ? C.kim : '';
 N.pay = () => N.pvp && !N.lobi?.bot ? { now: false, d: G0.G?.ac ? Acik.pay() : null } : ({ now: C.host && G0.G?.E.length > 0 || C.out.length > 0, get d() { const h = C.host, u = [...C.dmg].filter(([id]) => N.peers.has(id)), k = [...C.ack].filter(([id]) => N.peers.has(id)); return { ...(G0.G?.ac ? Acik.pay() : null), o: C.ord || null, fo: N.foe === null ? null : Math.round(N.foe * 10), q: C.out.length ? C.out.map(q => [...q]) : null, m: h ? [Math.round(C.foe * 10), C.wave, Math.round(C.nx * 10) / 10, C.over ? 1 : 0, C.left] : null, e: h && G0.G.E.length ? G0.G.E.filter(e => e.id).map(pack) : null, u: h && u.length ? u.map(([id, v]) => [id, ...v]) : null, a: h && k.length ? k : null, b: h && N.bm || null }; } });

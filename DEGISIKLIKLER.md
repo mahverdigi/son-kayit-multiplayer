@@ -98,6 +98,10 @@ Her fazdan önce GitHub'da yedek dal alındı. Sunucuya ve Render'a dokunulmadı
 - **Gökyüzü (hava saçılması):** güneş tarafında ufuk ısınıyor, güneşin karşısında gökyüzünün tepesi daha koyu mavi.
 - **Gölge:** en yüksek görüntü ayarında gölge kenarları sekiz örnekle daha yumuşak. Diğer ayarlar aynı.
 
+- **Deşdiğin haritasında çizim:** Deşdiğin haritasında da sağ altta kalem ve silgi var. Kalem açıkken sürükleyince sarı çizgi, dokununca numaralı işaret. Arkadaşın yanında kâğıt haritayı açınca senin çizdiklerini mavi görür (Konya'daki gibi).
+- **Haritadaki işaretler oyunda da görünür:** haritaya koyduğun numaralı işaretler artık oyunun içinde de sarı bir etiketle, numarası ve uzaklığıyla görünür (PUBG'deki işaret gibi).
+- **Bot gerçek oyuncuyu öldürünce:** artık satırda botun adı da yazar ("Faruk, s2mple tarafından öldürüldü."). Vurulan oyuncunun telefonu, onu son vuran botun adını bilir ve herkese iletir.
+
 ### 1 Ocak: yapılmayanlar ve neden
 
 - **Oda kapasitesi:** sonradan Faruk'un onayıyla sunucuya eklendi (yukarıda).
