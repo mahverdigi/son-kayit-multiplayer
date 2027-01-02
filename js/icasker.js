@@ -124,5 +124,5 @@ const CAMI = { taktik: [.90, 1.30, .765, .80, 1.77, .545], kargo: [.96, 1.63, 2.
 export function askerIc(t, P, engel) {
   const Y = new Yapi(), ib = [], q = KUR[t](Y, ib), k = 1 / P.olc, e = engel.map(g => { const a = new T.BufferGeometry(), p = g.attributes.position.array.slice(); for (let i = 0; i < p.length; i++) p[i] *= k; a.setAttribute('position', new T.BufferAttribute(p, 3)); if (g.index) a.setIndex(g.index); return a; }), [a, b, c, d, f, h] = CAMI[t];
   const kir = YU(8, 4, (u, v) => [kar(a, d, v) * (1 - 2 * u), kar(b, f, v), kar(c, h, v)], [0, 0, -1], 1).toNonIndexed();
-  return { g: Y.bitir(e, { v: .045, d: 2.8 }), kir, ibre: ib, mx: { h: 120 / 3.6, d: 40 }, bos: 7.2, dir: { ...q.dir, o: { r: q.dir.r, w: q.dir.w, kol: 3, acilar: [PI / 2, PI + .52, -.52], kw: .030, kk: .010, kc: SIY, km: M.BOY, jant: M.PLA, c: SIY, gx: .046, gy: .046, gus: 2, gm: M.PLA, dikis: 0, arma: 0 } } };
+  return { g: Y.bitir(e, { v: .045, d: 2.8 }), kir, ibre: ib, mx: { h: 160 / 3.6, d: 40 }, bos: 7.2, dir: { ...q.dir, o: { r: q.dir.r, w: q.dir.w, kol: 3, acilar: [PI / 2, PI + .52, -.52], kw: .030, kk: .010, kc: SIY, km: M.BOY, jant: M.PLA, c: SIY, gx: .046, gy: .046, gus: 2, gm: M.PLA, dikis: 0, arma: 0 } } };
 }

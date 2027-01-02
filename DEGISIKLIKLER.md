@@ -102,6 +102,14 @@ Her fazdan önce GitHub'da yedek dal alındı. Sunucuya ve Render'a dokunulmadı
 - **Haritadaki işaretler oyunda da görünür:** haritaya koyduğun numaralı işaretler artık oyunun içinde de sarı bir etiketle, numarası ve uzaklığıyla görünür (PUBG'deki işaret gibi).
 - **Bot gerçek oyuncuyu öldürünce:** artık satırda botun adı da yazar ("Faruk, s2mple tarafından öldürüldü."). Vurulan oyuncunun telefonu, onu son vuran botun adını bilir ve herkese iletir.
 
+### 2 Ocak öğleden sonra: geri bildirim düğmeleri ve hileci şikayeti (yedek dal: yedek-2ocak-dugme; oyunda denenmedi)
+
+- **Ana sayfa:** geri bildirim listeden çıktı, sağ altta yuvarlak kırmızı düğme oldu. Arkadaşlar paneli açıkken gizlenir.
+- **Online'da ölünce:** sağ ortada "Geri bildirim gönder" çıkar (bilgisayarda N tuşu da açar). Ölümden 1,2 saniye sonra gelir; baygınken, kutlamada ve tek kişilikte çıkmaz. Duraklat, konuşma ve harita düğmelerinin üstüne gelmez. Online sonuç ekranında da bir düğme var.
+- **Form açıkken** yeniden doğulmaz, oyun arkada sürer. Yeni raund başlarsa form kapanır, yazı durur. Maç biterse form kapanınca sonuç ekranı gelir.
+- **Hileci bildir:** kutuya yeni tür. Oyuncunun oyundaki adı sorulur, vuranın adı dokunarak seçilir. Ad yazının başına eklenir; yanında oda numarası ve vuranın bot olup olmadığı gider. Kimse kendiliğinden atılmaz.
+- **Sunucu (geri.js):** "hile" türü eklendi, yazı sınırı 1600 oldu.
+
 ### 2 Ocak sabah: Konya'da beliren ağaçlar ve donma (yedek dal: yedek-2ocak-agac; denenmedi)
 
 Faruk'un iki şikâyeti: Konya'da gözünün önünde ağaç ve çimen belirip siliniyor; oyun bazen donuyor ama alan gelmeye devam ediyor. Kodu okuyarak bulunanlar ve yapılanlar:
@@ -235,3 +243,16 @@ Kaynaklar: mke.gov.tr (MPT-76), Wikipedia "MKE JNG-90", militarnyi.com (MMT-76),
 ## 2 Ocak 2027: gelen mesajlar sayfası
 - Yeni sayfa gelen.html (js/gelen.js): geri bildirimleri düz yazı, görselleri resim olarak gösterir; hile şikayetleri ayrı sekmede. Oyunda ona giden düğme yok.
 - Sunucu: yeni geri-oku.js, adresleri /oku/. Yalnız okur, silmez. Render'daki GERI_PAROLA (en az 12 karakter) ile açılır; ayar yoksa kapalıdır.
+
+## 2 Ocak 2027: araç hızı ve boşta yuvarlanma
+
+Oyunun gerçek araç, çarpışma ve ağ kodu tarayıcısız bir benzetimde çalıştırılarak denendi (gerçek Konya duvarları, aynı araca bakan üç oyuncu). Telefonda ve gerçek online maçta **denenmedi**. Sunucuya dokunulmadı.
+
+- **Araç neden hemen duruyordu:** atlayınca boş araca iki ayrı yavaşlatma birden uygulanıyordu (100 km/sa bir saniyede 19'a iniyordu). Koltuk değiştirince araç hiç yürütülmüyordu, öteki oyuncular onu anında durmuş görüyordu. Sürücü vurulunca da aynısı oluyordu.
+- **Boşta yuvarlanma:** atlayınca, koltuk değiştirince ya da sürücü vurulunca araç hızını korur, fren yapmadan, yalnız tekerlek ve hava direnciyle yavaşlar. Ağır araç daha uzun gider, toprakta daha çabuk durur, yokuş aşağı hızlanabilir. Duvara, kişiye, araca, direğe, mayına ve destek sandığına çarpar. Yolcu boş direksiyona yuvarlanırken geçebilir. Bütün sürücüleri ölen bot aracı da yuvarlanarak durur. Tankta koltuk değişince aynısı olur; tanktan atlamak için eskisi gibi önce yavaşlamak gerekir.
+- **Online:** boş aracı son süren oyuncunun oyunu yürütür ve yerini herkese bildirir; biri direksiyona geçince bırakır. Son süren oyundan çıkarsa araç o an durur. Atlayan oyuncu birkaç metre daha araçta oturuyor görünmez.
+- **Hızlar (km/sa, eski → yeni; önce Konya, parantezde Deşdiğin):** sedan 107 → 159 (79 → 118), kamyonet 97 → 139 (72 → 103), arazi aracı 87 → 127 (65 → 94), taktik araç 102 → 149 (76 → 110), askeri kamyon 83 → 119 (61 → 88), zırhlı 78 → 112 (58 → 83), tank 55 → 78 (ikisinde de). Geri vites de %40 hızlandı. Botların şehir içi sürüş hızı (49 km/sa) değişmedi.
+- **Sürüş (js/arac-fizik.js):** her sınıfın kendi hızlanması, vites geçişi (motor sesiyle aynı anda), freni, yol tutuşu, toprak davranışı ve gövde yatması var. Hızlıyken direksiyon artık daha az döndürür, viraja girmeden yavaşlamak gerekir. Canı yarının altına inen aracın motoru güçsüzleşir, inik lastik tutuşu ve freni azaltır.
+- **Kaza:** 80 km/sa üstündeki çarpmada araca ve sürücüye giden hasar daha yavaş artar; yoksa yeni hızlarda her kaza ölüm olurdu. Atlama canı kuralı değişmedi: 11 km/sa altı zararsız, 40'ta yaklaşık 39, 50'de 71, 58 üstünde ölüm.
+- **Hız için korumalar:** araç bir karede en çok 7 parçada ilerler, duvardan geçmez. Oyuncudan uzağa yuvarlanan araç da duvarları bilir. Çok hızlıyken yol kenarındaki evlerin içi açılmaz ve gölge saniyede en çok iki kez yenilenir.
+- **Yapılmayanlar:** yük ağırlığı (kamyonda yük yok), patinaj ve drift, araçların havalanması.

@@ -115,7 +115,7 @@ export function adim() {
   } else {
     if (!M.bas) { M.bas = 1; if (M.actim) { panel(0); koru(AY.koru); X.obj('Maç başladı'); X.radio('On dakikanız var. Birlikte hareket edin.'); } } if (!M.bir && kalan() < 60e3 && M.sure > 120e3) { M.bir = 1; X.radio('Son bir dakika.'); }
     if (P.gr > G.t && P.gr < 1e8 && (t >= M.kr || G.s.shots !== M.at || P.atk || (P.thr || 0) > M.th)) P.gr = 0; // ateş edenin koruması biter
-    if (P.dead) { if (!M.dogT) M.dogT = t + AY.dogus * 1000; if (t >= M.dogT) dog(); else kart(sn(M.dogT - t)); }
+    if (P.dead) { if (!M.dogT) M.dogT = t + AY.dogus * 1000; if (t >= M.dogT && !X.yaziyor()) dog(); /* geri bildirim yazarken doğulmaz */ else kart(sn(M.dogT - t)); }
   }
   if (pn) durum();
 }

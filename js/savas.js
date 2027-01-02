@@ -19,7 +19,8 @@ const PAT = new Set(['bomba', 'mayin', 'gaz']), ekTag = id => { const t = N.tm.g
 function tlz(m, bay) { const o = ad(m.peer), by = m.by && m.by !== m.peer ? (m.by === N.me ? 'senin' : ad(m.by)) : '', sl = SIL[m.w], fiil = bay ? 'bayıltıldı' : 'öldürüldü', ol = bay ? 'bayıldı' : 'öldü'; let y;
   if (m.w === 'arac') y = by ? `${o}, ${by} tarafından araçla ezildi.` : `${o}, araç çarpması sonucu ${ol}.`; else if (PAT.has(m.w)) y = by ? `${o}, ${by} tarafından ${m.w === 'mayin' ? 'mayınla' : m.w === 'gaz' ? 'gazla' : 'el bombasıyla'} ${fiil}.` : `${o}, patlama sonucu ${ol}.`; else if (by) y = `${o}, ${by} tarafından${sl ? ` ${sl} ile` : ''} ${fiil}.`; else if (m.by && m.by === m.peer) y = `${o}, kendi ${sl || 'silahıyla'} ${ol}.`; else y = `${o} ${ol}.`;
   return { y: y.replace(/^Sen, (.*) öldürüldü\.$/, 'Sen, $1 öldürüldün.').replace(/^Sen, (.*) bayıltıldı\.$/, 'Sen, $1 bayıltıldın.').replace(/^Sen öldü\.$/, 'Öldün.').replace(/^Sen bayıldı\.$/, 'Bayıldın.'), ...ekTag(m.peer) }; }
-let X, G; export const S = { ek: false, seed: 0, akis: [], bas: 0, iz: null, izN: 0, son: null, mesgul: false };
+/* vuran: beni düşüren, oda: son savaş; yalnız hile şikayetinin yanında gider */
+let X, G; export const S = { vuran: null, oda: '', ek: false, seed: 0, akis: [], bas: 0, iz: null, izN: 0, son: null, mesgul: false };
 export const pvp = () => N.pvp && G?.mode === 'online';
 export const uste = () => G.state === 'lobi'; // bekleme alanı açık mı
 const el = (t, c, y) => { const e = document.createElement(t); if (c) e.className = c; if (y !== undefined) e.textContent = y; return e; };
@@ -93,14 +94,14 @@ function us(t) { const L = G.map.L, a = L.start; if (t === 1) return [a[0], a[1]
 export function yerles(yer) { const P = G.P, q = us(N.takim), o = us(3 - N.takim), v = new T.Vector3(q[0], G.W.gy(q[0], q[1]), q[1]); P.pos.copy(yer || G.W.randomNear(v, .2, 2.8) || v); const yw = Math.atan2(-(o[0] - q[0]), -(o[1] - q[1])), g = P.pos.clone(), d = new T.Vector3(); g.y += 1.4; let en = -1, ey = yw; for (let i = 0; i < 16; i++) { const a = yw + i / 16 * 6.2832, w = G.W.ray(g, d.set(-Math.sin(a), 0, -Math.cos(a)), 14), s = (w ? w.t : 14) + 4 * Math.cos(a - yw); if (s > en) { en = s; ey = a; } } /* duvara değil, açık yöne bakarak başlar */ P.yaw = P.cy = ey; P.gr = G.t + 3; }
 // maç başlarken bir kez: harita ve oyuncu hazır
 export function hazirla() {
-  izlSil(); X.giy(N.takim); X.later(2.5, () => X.amm(`Kol bandajın ${bantAdi(N.takim)}`)); const P = G.P, L = N.lobi; for (const [k, n] of [['smg', 180], ['keles', 150], ['piyade', 80], ['shotgun', 35], ['sniper', 25], ['pistol', 51]]) P.res[k] = n; P.band = 2; S.akis = []; S.iz = null; S.bitti = 0; G.mnu = 0;
+  S.vuran = null; S.oda = `${N.map} oda ${N.code}`; izlSil(); X.giy(N.takim); X.later(2.5, () => X.amm(`Kol bandajın ${bantAdi(N.takim)}`)); const P = G.P, L = N.lobi; for (const [k, n] of [['smg', 180], ['keles', 150], ['piyade', 80], ['shotgun', 35], ['sniper', 25], ['pistol', 51]]) P.res[k] = n; P.band = 2; S.akis = []; S.iz = null; S.bitti = 0; G.mnu = 0;
   if (Mac.kip()) return Mac.hazirla(); if (!G.ac) { S.ilk = { sg: P.sg, fg: P.fg, band: P.band, res: { ...P.res } }; yerles(); if (ben()?.[4]) { X.obj(`${L.rd || 1}. raund. Karşı ekibi tamamen düşür`); X.later(1, () => X.radio('Karşı ekip sahada. Birlikte hareket edin.')); } else { P.dead = true; P.dt = 9; X.obj('Sıradaki raundda sahaya ineceksin'); } }
 }
 // yeni raund: herkes kendi üssünde, dolu canla ve ilk mühimmatla başlar
 function raund(m) {
   if (!pvp() || Mac.kip() || G.over || S.bas || G.state !== 'play') return; const P = G.P, a = N.takim - 1, rs = m.rs || [0, 0];
   if (m.st === 'bitti') { P.gr = 1e9; const w = m.win === N.takim; X.amm(m.win ? (w ? `${m.no}. raundu kazandınız` : `${m.no}. raundu karşı ekip aldı`) : `${m.no}. raund berabere`); Snd.sting?.(w); X.radio(`Raundlar: biz ${rs[a] | 0}, onlar ${rs[1 - a] | 0}.`); return; }
-  S.iz = null; P.izP = null; yerles(); X.dirilt(); const f = S.ilk; if (f) { Object.assign(P, { sg: f.sg, fg: f.fg, band: f.band, enj: 2, agr: 0, maske: 0, enT: 0, agT: 0, hk: null }); Canta.temizle(); for (const k in f.res) P.res[k] = Math.max(P.res[k] || 0, f.res[k]); } X.obj(`${m.no}. raund başladı`);
+  S.vuran = null; X.formBit(); S.iz = null; P.izP = null; yerles(); X.dirilt(); const f = S.ilk; if (f) { Object.assign(P, { sg: f.sg, fg: f.fg, band: f.band, enj: 2, agr: 0, maske: 0, enT: 0, agT: 0, hk: null }); Canta.temizle(); for (const k in f.res) P.res[k] = Math.max(P.res[k] || 0, f.res[k]); } X.obj(`${m.no}. raund başladı`);
 }
 // ================= KUTLAMA =================
 // son rakip düşünce beş saniye daha sürer: kazananlar silahlarını kaldırır, kendi bedenini karşıdan görür; elenenler onları izler
@@ -117,7 +118,7 @@ export function kutAdim(cam, dt) {
 }
 const dostlar = () => [...N.peers.values()].filter(p => N.dost(p)), ad = id => id === N.me ? 'Sen' : (N.lobi?.pl || []).find(p => p[0] === id)?.[1] || N.peers.get(id)?.name || 'Oyuncu';
 // vuran kim: son 12 saniyede en son yaralayan
-export function oldum(bildirildi) { if (Mac.aktif()) return Mac.oldum(); const P = G.P, k = P.son && G.t - P.son.t < 12 ? P.son : null; if (!bildirildi) { N.sunucu({ type: 'dead', by: k?.id || '', w: k?.w || P.neden || '' }); const bt = !k && G.ac && N.sonBot?.(); if (bt) { const d = { t: 'bk', o: N.name, v: N.me, p: null, n: bt, w: '', h: 0, tk: 0 }; N.olay(d); Acik.bkGel(d); } } /* 2 Oca: beni bot öldürdüyse adı herkesin satırına yazılır */ Canta.dusur(); if (G.ac) { if (P.sec) X.birak(P.sec), P.sec = null; X.birak(P.prim); } }
+export function oldum(bildirildi) { const P = G.P, k = P.son && G.t - P.son.t < 12 ? P.son : null, sb = !k && !Mac.aktif() && G.ac && N.sonBot?.(); S.vuran = k ? { ad: ad(k.id) } : sb ? { ad: sb, bot: 1 } : null; if (Mac.aktif()) return Mac.oldum(); if (!bildirildi) { N.sunucu({ type: 'dead', by: k?.id || '', w: k?.w || P.neden || '' }); const bt = !k && G.ac && N.sonBot?.(); if (bt) { const d = { t: 'bk', o: N.name, v: N.me, p: null, n: bt, w: '', h: 0, tk: 0 }; N.olay(d); Acik.bkGel(d); } } /* 2 Oca: beni bot öldürdüyse adı herkesin satırına yazılır */ Canta.dusur(); if (G.ac) { if (P.sec) X.birak(P.sec), P.sec = null; X.birak(P.prim); } }
 // ölünce arkadaşları izleme: ayakta kimse yoksa yanlış döner
 export function izleAdim() {
   const P = G.P; if (P.dt < (S.kut ? 1.1 : S.elen ? 1.6 : 3.2)) return true; const kz = S.kut && N.kut > 0 ? N.kut : 0, d = (S.elen || kz ? [...N.peers.values()].filter(p => kz ? N.tm.get(p.id) === kz : !N.dost(p)) : dostlar()).filter(p => p.fr && !p.down && !p.fr.dead && performance.now() - p.seen < 4000);

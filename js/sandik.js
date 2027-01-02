@@ -85,7 +85,8 @@ export function adim(dt) {
   for (const f of S.F) fisekAdim(f, dt); if (S.F.some(f => f.bit)) S.F = S.F.filter(f => !f.bit); isikAdim(); if (iz) iz.adim(dt);
 }
 // hızla çarpan araç sandığı dağıtır
-const ezme = s => { const v = G.P.arac; if (!v || G.P.kol !== 0 || Math.abs(v.v) < 5) return; const f = Math.sign(v.v), dx = s.x - v.x, dz = s.z - v.z, l = dx * Math.sin(v.h) * f + dz * Math.cos(v.h) * f, y = Math.abs(dx * Math.cos(v.h) - dz * Math.sin(v.h)); if (l > 0 && l < (v.P?.L || 4.4) / 2 + 1.1 && y < (v.P?.W || 1.9) / 2 + .5) hasar(s, 200, v1.set(Math.sin(v.h) * v.v * .5, 1, Math.cos(v.h) * v.v * .5)); };
+const ezme = s => { if (G.P.arac && G.P.kol === 0) ez1(s, G.P.arac); for (const q of D.A.bosL || []) if (q.v.bos && !s.al) ez1(s, q.v); }; // boşta yuvarlanan araç da dağıtır
+const ez1 = (s, v) => { if (Math.abs(v.v) < 5) return; const f = Math.sign(v.v), dx = s.x - v.x, dz = s.z - v.z, l = dx * Math.sin(v.h) * f + dz * Math.cos(v.h) * f, y = Math.abs(dx * Math.cos(v.h) - dz * Math.sin(v.h)); if (l > 0 && l < (v.P?.L || 4.4) / 2 + 1.1 && y < (v.P?.W || 1.9) / 2 + .5) hasar(s, 200, v1.set(Math.sin(v.h) * v.v * .5, 1, Math.cos(v.h) * v.v * .5)); };
 
 // ================= VURUŞ VE KIRILMA =================
 const MN = [-YARI.x, 0, -YARI.z], MX = [YARI.x, .745, YARI.z];
