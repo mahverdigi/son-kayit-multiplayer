@@ -8,7 +8,7 @@ const V3 = T.Vector3, MOON = new V3(-.45, .8, .4).normalize(), SV = new V3(...SU
 const NS = lo => 'uniform highp sampler2D uNz;float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return textureLod(uNz,(i+f+.5)/256.,0.).r;}float fb(vec2 p){return ns(p)*.5+ns(p*2.1+7.)*.27+' + (lo ? '.115' : 'ns(p*4.3+3.)*.15+ns(p*9.1)*.08') + ';}'; // lo: dalgalı yansımada ince bulut ayrıntısı seçilmez
 const SKY = lo => `uniform vec3 uS;uniform float uN,uR,uT;${NS(lo)}
 vec3 skyc(vec3 d){float y=max(d.y,0.);vec3 c;vec2 q=d.xz/(y+.16);float w=uT*.004,cl=fb(q*1.1+w),c2=fb(q*2.7-w+cl*1.3),m=smoothstep(mix(.5,.3,uR),.72,cl*.7+c2*.3);float s=max(0.,dot(d,uS));
- if(uN<.5){c=mix(vec3(3.5,3.55,3.5),vec3(1.15,1.75,2.9),pow(y,.55));vec3 k=mix(vec3(1.15,1.25,1.38),vec3(3.5,3.45,3.35),smoothstep(.34,.70,c2)*.8+.35*pow(s,6.));c=mix(c*.86,k,smoothstep(.0,.8,m+.25)*.95*smoothstep(0.,.10,y));c+=vec3(1.,.9,.72)*(pow(s,900.)*60.*(1.-m*.8)+pow(s,24.)*1.6);}
+ if(uN<.5){c=mix(vec3(3.5,3.55,3.5),vec3(1.15,1.75,2.9),pow(y,.55));vec3 k=mix(vec3(1.15,1.25,1.38),vec3(3.5,3.45,3.35),smoothstep(.34,.70,c2)*.8+.35*pow(s,6.));c=mix(c*.86,k,smoothstep(.0,.8,m+.25)*.95*smoothstep(0.,.10,y));c*=mix(1.,.86,pow(y,1.5)*(1.-s));c+=vec3(1.,.78,.52)*pow(s,4.)*.45*(1.-y)*(1.-m*.6);c+=vec3(1.,.9,.72)*(pow(s,900.)*60.*(1.-m*.8)+pow(s,24.)*1.6);}
  else{c=mix(vec3(.030,.034,.042),vec3(.006,.010,.020),pow(y,.5))+vec3(.050,.028,.011)*exp(-y*7.);c=mix(c,vec3(.026,.026,.030)*(.5+c2),m*.8);c+=vec3(.5,.6,.75)*(pow(s,3000.)*2.*(1.-m)+pow(s,40.)*.05);vec2 g=floor(d.xz/(y+.3)*150.);float r=fract(sin(dot(g,vec2(12.98,78.23)))*43758.5);c+=step(.9972,r)*(1.-m)*(1.-uR)*.10*smoothstep(.05,.3,y);}
  return c;}`;
 // ---- gökkubbe
@@ -18,6 +18,7 @@ export function sky(s, night, rain, ada = 0) { // ada: ufukta tepe yok, deniz va
 /* açık bozkır göğü: mavi, yer yer pamuk bulut */
 vec3 gokK(vec3 d){float y=max(d.y,0.);vec2 q=d.xz/(y+.20);float w=uT*.003,a=fb(q*.75+w+3.),b=fb(q*2.3-w+a*1.6),e=ns(q*9.+w*3.)*.6+ns(q*21.)*.4,o=a*.60+b*.32+e*.08,m=smoothstep(.485,.60,o),s=max(0.,dot(d,uS));
 vec3 c=mix(vec3(3.0,3.35,3.7),vec3(.34,.86,2.10),pow(y,.42));vec3 k=mix(vec3(3.6,3.6,3.55),vec3(1.75,1.92,2.2),smoothstep(.53,.74,o)*.85)+pow(s,8.)*.7;c=mix(c,k,m*.93*smoothstep(.015,.14,y));
+/* 1 Oca: hava saçılması: güneş tarafında ufuk ısınır (Mie), güneşin karşısında tepe daha koyu mavi (Rayleigh) */c*=mix(1.,.86,pow(y,1.5)*(1.-s));c+=vec3(1.,.78,.52)*pow(s,4.)*.55*(1.-y)*(1.-m*.6);
 return c+vec3(1.,.9,.72)*(pow(s,900.)*60.*(1.-m*.8)+pow(s,20.)*1.1);}
 void main(){vec3 n=normalize(d),c;if(uAd>.5){vec3 yn=normalize(vec3(n.x,max(n.y,.004),n.z));c=mix(uFc,uN<.5?gokK(yn):skyc(yn),smoothstep(-.01,.11,n.y));gl_FragColor=vec4(mix(c,uFc,uF),1.);return;}/* ufkun altı boşluk değil: puslu tepeler ve toprak */vec2 h=normalize(n.xz+vec2(1e-5));float t1=.045+.075*fb(h*5.+31.),t2=.012+.045*fb(h*13.+7.)+.010*ns(h*70.);if(n.y<t2)c=uN<.5?mix(vec3(.30,.32,.29),vec3(.62,.66,.66),smoothstep(-.10,.02,n.y)):vec3(.0035,.0045,.0055);else{c=skyc(n);c=mix(c,uN<.5?vec3(1.25,1.38,1.48):vec3(.009,.012,.017),(1.-smoothstep(t1-.002,t1+.002,n.y))*.92);}gl_FragColor=vec4(mix(c,uFc,uF),1.);}` });
   const o = new T.Mesh(new T.SphereGeometry(30, 32, 20), m); o.frustumCulled = false; o.renderOrder = 1000; /* katı nesnelerin sonuncusu: yalnız açık kalan yer boyanır */ o.userData.us = 1; s.add(o); s.userData.skyF = u.uF; return u;

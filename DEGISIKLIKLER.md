@@ -92,6 +92,12 @@ Her fazdan önce GitHub'da yedek dal alındı. Sunucuya ve Render'a dokunulmadı
 - **Bütün öldürmeler sol listede:** kim kimi öldürürse (oyuncu, bot, başka takımlar arası) artık herkesin sol listesinde, "X takım Y kişi ayakta" ve alan yazısının hemen altında akar. Online'da botların öldüğü olaylar botları yöneten telefondan herkese yayılır, herkes aynı bot adını görür. Küçük haritalarda ve çevrimdışı modlarda da öldürme satırları çıkar. Bir bot gerçek oyuncuyu öldürünce satırda yalnız "X öldü" yazar (sunucu botun adını bilmiyor).
 - **Helikopterden paraşütle atlama:** ekip helikopteri yer seçilirken ya da işarete uçarken, yer 30 metreden yüksekse "Paraşütle atla" düğmesi çıkar (bilgisayarda G). Atlayan paraşütle istediği yere süzülür; atlamayanlar helikopterle işarete iner. Çevrimdışında "Hemen in" düğmesi, atlanamayacak kadar alçaktayken görünmeye devam eder.
 
+### 2 Ocak: deniz, yüzme, grafik listesi
+- **Deniz ve göller (Konya):** oyuncunun yakınındaki suda artık gerçek dalga var: yüzey aşağı yukarı oynuyor (denizde daha büyük, gölde küçük), dalga tepeleri açık renk, kıyıda dalga karaya vuruyor. Uzaktaki su eskisi gibi düz ama parlayan, yansıyan yüzey. Görüntü ayarı Düşük'teyse dalga çizilmez. Sudan aşağı bakınca yüzey artık kaybolmuyor, yeşil-mavi görünüyor.
+- **Yüzme:** yüzerken göz hep suyun hemen üstünde kalıyor (eskiden suyun içine girip alttan boş görünebiliyordu). Kulaç baştan: eller önde birleşik süzülür, dışa açılır, dirsekler yukarıda göğse çekilir, çene altında birleşip yeniden uzanır. Dururken eller suda küçük daireler çizer. Kollar geriye çekilirken önde su sıçrar, suya girerken büyük sıçrama olur. Online'da yüzen oyuncu başkalarına suyun yüzünde yatay görünür (eskiden suyun içinde dik yürüyordu).
+- **Gökyüzü (hava saçılması):** güneş tarafında ufuk ısınıyor, güneşin karşısında gökyüzünün tepesi daha koyu mavi.
+- **Gölge:** en yüksek görüntü ayarında gölge kenarları sekiz örnekle daha yumuşak. Diğer ayarlar aynı.
+
 ### 1 Ocak: yapılmayanlar ve neden
 
 - **Oda kapasitesi:** sonradan Faruk'un onayıyla sunucuya eklendi (yukarıda).
