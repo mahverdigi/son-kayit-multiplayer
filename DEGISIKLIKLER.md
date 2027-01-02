@@ -102,6 +102,20 @@ Her fazdan önce GitHub'da yedek dal alındı. Sunucuya ve Render'a dokunulmadı
 - **Haritadaki işaretler oyunda da görünür:** haritaya koyduğun numaralı işaretler artık oyunun içinde de sarı bir etiketle, numarası ve uzaklığıyla görünür (PUBG'deki işaret gibi).
 - **Bot gerçek oyuncuyu öldürünce:** artık satırda botun adı da yazar ("Faruk, s2mple tarafından öldürüldü."). Vurulan oyuncunun telefonu, onu son vuran botun adını bilir ve herkese iletir.
 
+### 2 Ocak sabah: Konya'da beliren ağaçlar ve donma (yedek dal: yedek-2ocak-agac; denenmedi)
+
+Faruk'un iki şikâyeti: Konya'da gözünün önünde ağaç ve çimen belirip siliniyor; oyun bazen donuyor ama alan gelmeye devam ediyor. Kodu okuyarak bulunanlar ve yapılanlar:
+
+- **Çalılar telefonda 58 metrede kesiliyordu:** çalı, yakın ağacın malzemesini kullandığı için telefonda 58 metrede yok oluyordu; 58-75 metre arasında ne çalı ne tümsek vardı. Bu hem göze batan bir belirip kaybolma, hem de adalet kuralına aykırıydı (bilgisayarda görünen çalı telefonda yoktu). Artık çalıların kendi malzemesi var: her cihazda 63 metreye kadar tam, 63-75 arası noktalı geçişle tümseğe döner. Haritanın bütün çalılarının tümseği var, geçiş bir anda değil.
+- **Yakın ağaç ile uzak ağaç resmi arasında ani değişim:** telefonda 58, bilgisayarda 105 metrede ağaç bir anda düz resme dönüyordu. Artık son 12 metrede ikisi noktalı geçişle birbirine karışır.
+- **Çalı listesi 90 metreye kadar tutulur:** liste 15 metrede bir yenilendiği için görünen sınırın (75 m) ötesi de listede durur; sınırda çalı birden belirmez. Haritanın asıl çalıları listeye önce girer, sınır dolarsa süs çalısı düşer. Kayalar eskisi gibi 75 metrede.
+- **Çimen kenarı yumuşadı:** çimen 10 metreden itibaren yavaşça küçülür (eskiden 13 metreden).
+- **Gölge haritası daha seyrek ve ayrı karede:** bir botun ya da oyuncunun girdiği her ev, nerede olursa olsun gölgeyi baştan çizdiriyordu. Konya'da bot çok olduğu için bu saniyede birkaç kez oluyordu. Artık yalnız 130 metre içindeki ev değişince, en çok saniyede bir çizilir. Telefonda yürürken gölge 12 yerine 20 metrede bir yenilenir. Ağaç yenilemesiyle aynı karede de yapılmaz.
+- **Hata görüntüyü dondurmaz:** bir karede hata çıkarsa eskiden o karenin çizimi atlanıyordu; hata her karede tekrarlarsa görüntü donmuş, oyun ve alan devam ediyor görünürdü. Artık hata konsola bir kez yazılır, çizim sürer.
+- **Atlama sonsuza kadar sürmez:** engelden atlarken zemin yüksekliği okunamazsa oyuncu yerinde kalabiliyordu. 4 saniyede biter.
+- **Denenmedi:** bu ortamda tarayıcı yok, oyun oynanmadı, telefonda ölçülmedi. Gölgelendirici parçaları yazım denetiminden geçti, çalı ve ağaç listelerinin sınırı 20.000 adımlık yürüyüş benzetimiyle denendi (görünmesi gereken hiçbir çalı, tümsek ya da ağaç listeden eksik kalmadı).
+- **Yapılmayanlar:** duran araçlar telefonda 95, bilgisayarda 210 metreye kadar; sokak eşyası (varil, bariyer, kasa) da telefonda daha kısa mesafeden görünüyor. Bunlar siper olduğu için adalet kuralına aykırı, ama eşitlemek telefonu yavaşlatabilir; Faruk'a soruldu. Donmanın kesin nedeni telefonda ölçülmeden bilinemez.
+
 ### 1 Ocak: yapılmayanlar ve neden
 
 - **Oda kapasitesi:** sonradan Faruk'un onayıyla sunucuya eklendi (yukarıda).
