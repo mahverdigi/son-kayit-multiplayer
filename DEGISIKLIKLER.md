@@ -231,3 +231,7 @@ Online'da eksik kalanlar:
 - MKE'nin makineli tüfeği bazı yerlerde PMT-76, bazı yerlerde MMT-76 diye geçiyor.
 
 Kaynaklar: mke.gov.tr (MPT-76), Wikipedia "MKE JNG-90", militarnyi.com (MMT-76), hatsan.com.tr ve imfdb (Escort AimGuard), modernfirearms.net (Yavuz 16).
+
+## 2 Ocak 2027: gelen mesajlar sayfası
+- Yeni sayfa gelen.html (js/gelen.js): geri bildirimleri düz yazı, görselleri resim olarak gösterir; hile şikayetleri ayrı sekmede. Oyunda ona giden düğme yok.
+- Sunucu: yeni geri-oku.js, adresleri /oku/. Yalnız okur, silmez. Render'daki GERI_PAROLA (en az 12 karakter) ile açılır; ayar yoksa kapalıdır.

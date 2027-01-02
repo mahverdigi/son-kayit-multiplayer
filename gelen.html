@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<!-- Mesajlar yabancılardan gelir: sayfa yalnız kendi kodunu çalıştırır ve yalnız oyunun sunucusuna bağlanır. Sunucu adresi değişirse (js/net-config.js) buradaki connect-src de değişmeli. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://son-kayit-multiplayer.onrender.com; base-uri 'none'; form-action 'none'">
+<title>Son Kayıt: gelen mesajlar</title>
+<style>
+:root{color-scheme:dark;--ink:#e9e6dc;--dim:#a7a498;--bg:#0b0d0c;--kart:#151816;--red:#ff6a52;--line:rgba(233,230,220,.2)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{max-width:720px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:24px;line-height:1.2;margin:0}h2{font-size:18px;margin:0 0 4px}p{margin:0}
+.ust{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}.ust h1{flex:1 1 200px}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:transparent;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}button.ana{background:var(--ink);color:#0b0d0c;border-color:var(--ink);font-weight:600}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+form{display:grid;gap:12px;max-width:400px}
+input[type=password]{width:100%;min-height:48px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--kart)}
+.kal{display:flex;gap:10px;align-items:center;min-height:44px}.kal input{width:20px;height:20px;accent-color:var(--ink)}
+.sek{display:flex;gap:8px;margin-bottom:16px}.sek button{flex:1;padding:0 8px}.sek [aria-pressed=true]{background:var(--ink);color:#0b0d0c;border-color:var(--ink);font-weight:600}
+.durum{color:var(--dim);margin:12px 0}.durum.kotu{color:var(--red)}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+li{background:var(--kart);border:1px solid var(--line);border-radius:10px;padding:14px}
+.bas{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-bottom:6px}.bas b{font-weight:600}.hile .bas b{color:var(--red)}
+.bas time,.alt{color:var(--dim);font-size:14px}.bas .yeni{margin-left:auto;font-size:14px;font-weight:600}
+.yazi{white-space:pre-wrap;overflow-wrap:anywhere}.alt{margin-top:8px;overflow-wrap:anywhere}
+.res{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.res button{flex:none;max-width:100%;padding:0;min-height:0;overflow:hidden;line-height:0}.res img{height:150px;max-width:100%;object-fit:contain;background:#000}.res p{color:var(--dim);font-size:14px}
+#daha{width:100%;margin-top:12px}
+dialog{border:0;padding:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;background:rgba(0,0,0,.94)}dialog[open]{display:grid;grid-template-rows:1fr auto;gap:10px;padding:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+dialog img{width:100%;height:100%;min-height:0;object-fit:contain}dialog button{justify-self:center}
+</style>
+</head>
+<body>
+<main>
+<section id="giris" hidden>
+  <form id="gf">
+    <div><h1>Gelen mesajlar</h1><p class="durum">Bu sayfa yalnız oyunun sahibine açık.</p></div>
+    <input type="text" name="username" autocomplete="username" value="son-kayit" hidden>
+    <label for="p">Parola</label>
+    <input id="p" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" maxlength="200" required>
+    <label class="kal"><input id="kal" type="checkbox" checked>Bu cihazda 30 gün açık kalsın</label>
+    <button class="ana" id="gir">Aç</button>
+  </form>
+  <p class="durum" id="gm" role="status"></p>
+</section>
+<section id="gelen" hidden>
+  <div class="ust"><h1>Gelen mesajlar</h1><button id="yen" type="button">Yenile</button><button id="cik" type="button">Çıkış</button></div>
+  <div class="sek"><button id="s0" type="button">Mesajlar</button><button id="s1" type="button">Hile şikayetleri</button></div>
+  <p class="durum" id="m" role="status"></p>
+  <ul id="l"></ul>
+  <button id="daha" type="button" hidden>Daha eskileri göster</button>
+</section>
+</main>
+<dialog id="b"><img id="bi" alt=""><button id="bk" type="button">Kapat</button></dialog>
+<script src="js/net-config.js"></script>
+<script type="module" src="js/gelen.js"></script>
+</body>
+</html>
